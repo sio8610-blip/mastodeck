@@ -477,7 +477,7 @@ function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
   if(!S.accounts.length){
-    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 마스토돈 계정으로 로그인하면 시작됩니다. 계정은 몇 개든 추가할 수 있어요.</p><div class="mb"><button class="btn" id="wAdd">마스토돈 계정으로 로그인</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}<p class="ver">버전 ${BUILD}</p></div>`;
+    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 마스토돈 계정으로 로그인하면 시작됩니다. 계정은 몇 개든 추가할 수 있어요.</p><div class="mb"><button class="btn" id="wAdd">마스토돈 계정으로 로그인</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}<p class="ver"><a href="about.html">마스토덱 소개 · 개인정보 안내</a> · 버전 ${BUILD}</p></div>`;
     return;
   }
   deck.querySelector('.welcome')?.remove();
@@ -1100,6 +1100,7 @@ function settingsModal(){
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sExp">설정 코드 복사</button></div>
 <textarea class="code" id="sImp" placeholder="여기에 다른 PC의 설정 코드를 붙여넣기" spellcheck="false"></textarea>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sImpB">가져오기 (지금 설정을 덮어씀)</button></div></div>
+<div class="sec"><h3>정보</h3><p><a href="about.html" target="_blank" rel="noopener">마스토덱 소개 · 개인정보 안내 ↗</a><br><span style="color:var(--dim)">버전 ${BUILD} · 서버 없이 이 브라우저에서만 동작합니다</span></p></div>
 <div class="mb"><button class="btn" data-close>닫기</button></div>`);
   b.querySelectorAll('[data-col]').forEach(inp=>inp.oninput=()=>{const a=accById(inp.dataset.col);a.color=inp.value;save();renderRail();S.columns.forEach(c=>R[c.id]&&colEl(c))});
   b.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{
@@ -1438,7 +1439,11 @@ document.addEventListener('click',e=>{
   if(id==='bSet')return settingsModal();
   if(id==='wAdd')return addAccountModal();
   if(id==='wImp')return importModal();
-  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();G.token=null;G.fileId=null;G.pick=true;wNote('구글 로그인 창을 여는 중…');return syncNow(true)}
+  if(id==='wDrive'){
+    // 휴대폰은 '누른 순간'에만 팝업을 허용하므로, 스크립트가 아직 없으면 먼저 받고 한 번 더 누르게 한다
+    if(!window.google?.accounts?.oauth2){const wb=t.closest('button');wb.disabled=true;wNote('구글 로그인을 준비하는 중…');loadGIS().then(()=>wNote('준비됐습니다. 버튼을 한 번 더 눌러 주세요.'),e=>wNote(e.message)).finally(()=>wb.disabled=false);return}
+    S.sync=true;saveRaw();renderRail();G.token=null;G.fileId=null;G.pick=true;wNote('구글 로그인 창을 여는 중…');return syncNow(true);
+  }
   if(id==='bSync')return syncNow(true);
   if(id==='cClose')return closeCompose();
   if(id==='cRx'){C.reply=null;return renderCompose()}
@@ -1508,7 +1513,8 @@ renderRail();renderDeck();
 if(Object.keys(D.push).length)writeAccMap();
 S.accounts.forEach(connect);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
-if(gid()&&(S.sync||!S.accounts.length))loadGIS().catch(()=>{});
+// 드라이브 동기화를 켠 사람에게만 미리 불러 둔다(다른 방문자의 접속이 구글로 가지 않도록)
+if(gid()&&S.sync)loadGIS().catch(()=>{});
 if(S.sync&&gid()){setSync('need');setTimeout(()=>{if(G.state==='need')toast('왼쪽의 ☁ 버튼을 누르면 구글 드라이브와 동기화합니다')},1500)}
 // 프로필 사진·이름이 바뀌었을 수 있으니 시작할 때 한 번 갱신
 S.accounts.forEach(async a=>{try{const me=await api(a,'/api/v1/accounts/verify_credentials');Object.assign(a.me,{acct:me.acct,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis});save('quiet');renderRail()}catch{}});
