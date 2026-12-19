@@ -134,6 +134,9 @@ body.resizing{cursor:col-resize;user-select:none}
 .pff.ok dd{color:var(--boost)}
 .pfs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;color:var(--dim);font-size:14px}
 .pfs b{color:var(--ink)}
+.pfs button{color:var(--dim);font-size:14px;padding:4px 8px;margin:-4px -8px;border-radius:8px}
+.pfs button:hover{background:var(--field);color:var(--ink)}
+.pfs button:hover b{text-decoration:underline}
 .ptabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:63px;background:var(--col);z-index:1}
 .ptabs button{padding:12px 12px 10px;color:var(--dim);font-weight:600;font-size:14px;border-bottom:2px solid transparent;flex:none}
 .ptabs button.on{color:var(--ink);border-color:var(--acc)}
@@ -379,9 +382,12 @@ async function page(a,url){
   const r=await fetch(url,{headers:{Authorization:'Bearer '+a.token}});
   if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j.error)m=j.error}catch{}throw new Error(m)}
   const data=await r.json();
-  const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);
+  const link=r.headers.get('Link');
+  const m=(link||'').match(/<([^>]+)>;\s*rel="next"/);
   let next=m?m[1]:null;
-  if(!next&&data.length){const u=new URL(url);u.searchParams.set('max_id',data[data.length-1].id);u.searchParams.delete('min_id');next=u.toString()}
+  // Link 헤더가 있으면 그대로 믿는다(next가 없으면 끝). 헤더가 아예 없을 때만 글·알림 목록에 한해 max_id로 이어 붙인다.
+  // 계정 목록(팔로워 등)은 계정 id가 페이지 기준이 아니라서 추측하면 같은 페이지가 무한 반복된다.
+  if(!link&&!next&&Array.isArray(data)&&data.length&&!('username' in data[0])){const u=new URL(url);u.searchParams.set('max_id',data[data.length-1].id);u.searchParams.delete('min_id');next=u.toString()}
   return{data,next};
 }
 
@@ -944,7 +950,7 @@ async function profileView(a,pid,tab){
 <small class="pfacct">@${esc(fullAcct(p,a))}</small>${rl?.followed_by?'<em class="tag">나를 팔로우합니다</em>':''}${mine?'<em class="tag">내 계정</em>':''}
 <div class="pfn ct">${emojify(clean(p.note),p.emojis)}</div>
 ${fields?`<dl class="pfd">${fields}</dl>`:''}
-<div class="pfs"><span><b>${num(p.statuses_count)}</b> 게시물</span><span><b>${num(p.following_count)}</b> 팔로잉</span><span><b>${num(p.followers_count)}</b> 팔로워</span><span>${lastAct(p.last_status_at)}</span>${joined?`<span>${esc(joined)} 가입</span>`:''}</div></div>
+<div class="pfs"><button data-go="posts" title="글 보기"><b>${num(p.statuses_count)}</b> 게시물</button><button data-go="following" title="팔로잉 목록 보기"><b>${num(p.following_count)}</b> 팔로잉</button><button data-go="followers" title="팔로워 목록 보기"><b>${num(p.followers_count)}</b> 팔로워</button><span>${lastAct(p.last_status_at)}</span>${joined?`<span>${esc(joined)} 가입</span>`:''}</div></div>
 <div class="ptabs">${PTABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="on"':''}>${l}</button>`).join('')}</div>
 <div class="pl" data-c="modal" data-acc="${a.id}"></div><div class="foot" id="pfFoot"></div></div>`;
   const fb=box.querySelector('#pfFollow');
@@ -961,17 +967,31 @@ ${fields?`<dl class="pfd">${fields}</dl>`:''}
     VIEW[VIEW.length-1]=()=>profileView(a,pid,b.dataset.tab);
     plist(box,a,p,b.dataset.tab);
   };
+  box.querySelector('.pfs').onclick=e=>{
+    const g=e.target.closest('[data-go]');if(!g)return;
+    const tb=box.querySelector(`.ptabs [data-tab="${g.dataset.go}"]`);
+    if(tb.classList.contains('on'))return toTabs(box);
+    box._toTabs=true;tb.click(); // 목록을 다 불러온 뒤 plist가 스크롤한다
+  };
   plist(box,a,p,tab);
+}
+function toTabs(box){
+  const pt=box.querySelector('.ptabs');if(!pt)return;
+  box.scrollTo({top:box.scrollTop+pt.getBoundingClientRect().top-box.getBoundingClientRect().top-62,behavior:'smooth'});
 }
 async function plist(box,a,p,tab){
   const host=box.querySelector('.pl'),ft=box.querySelector('#pfFoot');
   const isAcc=tab==='following'||tab==='followers';
   const base=`${a.base}/api/v1/accounts/${encodeURIComponent(p.id)}/`;
-  const st={next:isAcc?`${base}${tab}?limit=40`:`${base}statuses?limit=20${tab==='posts'?'&exclude_replies=true':''}${tab==='media'?'&only_media=true':''}`,busy:false,tab};
+  const st={next:isAcc?`${base}${tab}?limit=40`:`${base}statuses?limit=20${tab==='posts'?'&exclude_replies=true':''}${tab==='media'?'&only_media=true':''}`,busy:false,tab,seen:new Set()};
   box._pl=st;host.innerHTML='';
   const r=R.modal={cfg:{acc:a.id,type:'profile'},items:[],map:new Map(),next:{}};
   const add=(list,pinned)=>{
-    if(isAcc){host.insertAdjacentHTML('beforeend',list.map(x=>accRow(x,a)).join(''));return}
+    if(isAcc){
+      const fresh=list.filter(x=>!st.seen.has(x.id));fresh.forEach(x=>st.seen.add(x.id));
+      host.insertAdjacentHTML('beforeend',fresh.map(x=>accRow(x,a)).join(''));
+      return fresh.length;
+    }
     const its=list.filter(x=>!r.map.has(a.id+':'+x.id)).map(x=>({k:a.id+':'+x.id,acc:a.id,n:false,d:x,t:0,pin:pinned}));
     its.forEach(i=>{r.items.push(i);r.map.set(i.k,i)});
     host.insertAdjacentHTML('beforeend',its.map(i=>(i.pin?'<div class="pin">고정된 글</div>':'')+itemHTML(i,null)).join(''));
@@ -982,13 +1002,15 @@ async function plist(box,a,p,tab){
     try{
       const{data,next}=await page(a,st.next);
       if(box._pl!==st)return;
-      add(data,false);st.next=data.length?next:null;
+      const added=add(data,false);st.next=data.length?next:null;
+      if(isAcc&&data.length&&!added)st.next=null; // 이미 본 사람만 왔으면 끝으로 본다
       ft.textContent=st.next?'':(host.children.length?'더 이상 없습니다':isAcc?'목록이 비어 있거나 공개되지 않았습니다':'글이 없습니다');
     }catch(e){ft.textContent='불러오지 못했습니다: '+e.message+(e.message.includes('403')?' (비공개 목록일 수 있습니다)':'')}
     finally{st.busy=false}
   };
   if(tab==='posts'){try{const pins=await api(a,`${base}statuses?pinned=true`);if(box._pl===st)add(pins,true)}catch{}}
   await more();
+  if(box._toTabs&&box._pl===st){box._toTabs=false;toTabs(box)}
   box.onscroll=()=>{if(box.scrollTop+box.clientHeight>box.scrollHeight-500)more()};
 }
 function lightbox(list,i){
