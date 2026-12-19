@@ -38,6 +38,14 @@ a{color:inherit;text-decoration:none}
 .sd{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#4a4757;border:2px solid var(--rail)}
 .sd.on{background:#9ee0c2}
 .sp{flex:1}
+.rb.sync{position:relative}
+.rb.sync i{position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:transparent}
+.rb.sync[data-s=on]{color:var(--boost)}
+.rb.sync[data-s=busy] svg{animation:pulse 1s ease-in-out infinite alternate}
+.rb.sync[data-s=need]{background:var(--accbg);color:var(--accink)}
+.rb.sync[data-s=need] i{background:var(--bad)}
+.rb.sync[data-s=err] i{background:var(--bad)}
+@keyframes pulse{to{opacity:.35}}
 
 #compose{width:330px;flex:none;background:var(--col);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 16px;gap:12px;overflow-y:auto}
 .cmh{display:flex;align-items:center;justify-content:space-between}
@@ -187,7 +195,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .mh small{color:var(--dim);display:block}
 .err{color:var(--bad);font-size:13.5px;min-height:1.2em;margin:8px 0 0}
 .arow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.arow img{width:38px;height:38px;border-radius:50%}
+.arow>img{width:38px;height:38px;border-radius:50%}
 .arow div{flex:1;line-height:1.3}
 .arow small{color:var(--dim);display:block}
 .arow input[type=color]{width:34px;height:34px;border:0;background:none;padding:0;cursor:pointer}
@@ -282,7 +290,9 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!S||!Array.isArray(S.accounts))S={accounts:[],columns:[],width:340};
 S.accounts.forEach(a=>{a.color=OLDC[a.color]||a.color});
 S.done=S.done||{}; // 계정별 '답장했거나 답장 안 해도 되는' 멘션 글 id
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// kind: 'cfg'(계정·컬럼 등 설정이 바뀜, 기본) / 'done'(답장 처리 기록) / 'quiet'(동기화할 필요 없음)
+const save=(kind='cfg')=>{if(kind==='cfg')S.tcfg=Date.now();saveRaw();if(kind!=='quiet')schedulePush()};
 const accById=id=>S.accounts.find(a=>a.id===id);
 const handle=a=>'@'+a.me.acct+'@'+a.host;
 
@@ -309,7 +319,8 @@ const I={
  globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38z',
  users:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
  hash:'M20 10V8h-4V4h-2v4h-4V4H8v4H4v2h4v4H4v2h4v4h2v-4h4v4h2v-4h4v-2h-4v-4h4zm-6 4h-4v-4h4v4z',
- list:'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'
+ list:'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
+ cloud:'M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z'
 };
 const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
@@ -594,7 +605,7 @@ function dropK(r,k){
 const doneSet=a=>new Set(S.done[a.id]||[]);
 function markDone(a,sid){
   const d=S.done[a.id]||(S.done[a.id]=[]);
-  if(!d.includes(sid)){d.push(sid);if(d.length>800)d.splice(0,d.length-800);save()}
+  if(!d.includes(sid)){d.push(sid);if(d.length>800)d.splice(0,d.length-800);save('done')}
   RP[a.id]?.set.add(sid);
   for(const c of S.columns){
     if(c.type!=='unreplied'||(c.acc!==a.id&&c.acc!=='*'))continue;
@@ -645,7 +656,7 @@ async function unreplied(a,list){
     }
   };
   await Promise.all([work(),work(),work(),work()]);
-  save();
+  save('done');
   return list.filter(n=>keep.has(n));
 }
 
@@ -653,7 +664,7 @@ function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
   if(!S.accounts.length){
-    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">다른 PC 설정 가져오기</button></div></div>`;
+    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div>':''}</div>`;
     return;
   }
   deck.querySelector('.welcome')?.remove();
@@ -666,7 +677,7 @@ function renderDeck(){
   if(!S.columns.length)deck.innerHTML=`<div class="welcome"><h1>컬럼이 없습니다</h1><p>왼쪽 아래 + 버튼으로 컬럼을 추가하세요.</p><div class="mb"><button class="btn" id="wCol">컬럼 추가</button></div></div>`;
 }
 function renderRail(){
-  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA" data-ra="${a.id}" title="${esc(handle(a))}"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${a.color}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb" id="bSet" title="설정 · 계정">${ic('gear',22)}</button>`;
+  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA" data-ra="${a.id}" title="${esc(handle(a))}"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${a.color}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb sync" id="bSync" data-s="${G.state}" title="${SYNC_TXT[G.state]||''}"${S.sync?'':' hidden'}>${ic('cloud',22)}<i></i></button><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb" id="bSet" title="설정 · 계정">${ic('gear',22)}</button>`;
 }
 
 /* ---------- 실시간 스트리밍 ---------- */
@@ -1089,7 +1100,8 @@ function settingsModal(){
 <div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sAdd">+ 계정 추가</button></div></div>
 <div class="sec"><h3>기본 컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
-<div class="sec"><h3>다른 PC로 옮기기</h3><p>설정(계정 토큰 포함)은 이 브라우저에만 저장됩니다. 다른 PC에서는 아래 코드를 복사해 <b>가져오기</b>에 붙여넣으세요. 코드에는 토큰이 들어 있으니 남에게 보이지 마세요.</p>
+<div class="sec" id="syncSec"><h3>구글 드라이브 동기화</h3>${syncSection()}</div>
+<div class="sec"><h3>설정 코드로 옮기기</h3><p>드라이브를 쓰지 않을 때의 수동 방법입니다. 아래 코드를 복사해 다른 PC의 <b>가져오기</b>에 붙여넣으세요. 코드에는 토큰이 들어 있으니 남에게 보이지 마세요.</p>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sExp">설정 코드 복사</button></div>
 <textarea class="code" id="sImp" placeholder="여기에 다른 PC의 설정 코드를 붙여넣기" spellcheck="false"></textarea>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sImpB">가져오기 (지금 설정을 덮어씀)</button></div></div>
@@ -1104,6 +1116,8 @@ function settingsModal(){
     renderDeck();settingsModal();
   });
   b.querySelector('#sAdd').onclick=addAccountModal;
+  const reSync=()=>{const s=b.querySelector('#syncSec');s.innerHTML='<h3>구글 드라이브 동기화</h3>'+syncSection();bindSync(s,reSync)};
+  bindSync(b.querySelector('#syncSec'),reSync);
   b.querySelector('#sW').oninput=e=>{S.width=+e.target.value;b.querySelector('#sWv').textContent=S.width+'px';$('#deck').style.setProperty('--w',S.width+'px');save()};
   b.querySelector('#sExp').onclick=()=>{
     const code=b64e(JSON.stringify({v:1,accounts:S.accounts,columns:S.columns,width:S.width,done:S.done}));
@@ -1116,7 +1130,7 @@ function importCode(code){
     const d=JSON.parse(b64d(code));
     if(!Array.isArray(d.accounts)||!Array.isArray(d.columns))throw 0;
     if(S.accounts.length&&!confirm('지금 이 브라우저의 설정을 가져온 설정으로 바꿀까요?'))return;
-    S={accounts:d.accounts,columns:d.columns,width:d.width||340,done:d.done||{}};save();location.reload();
+    S={accounts:d.accounts,columns:d.columns,width:d.width||340,done:d.done||{},sync:S.sync,gclient:S.gclient};save();location.reload();
   }catch{toast('설정 코드가 올바르지 않습니다')}
 }
 function importModal(){
@@ -1124,6 +1138,126 @@ function importModal(){
   b.querySelector('#iCode').focus();
   b.querySelector('#iOk').onclick=()=>importCode(b.querySelector('#iCode').value);
 }
+
+/* ---------- 구글 드라이브 동기화 ----------
+   설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
+   계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
+const GCLIENT_DEFAULT='';
+const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
+const gid=()=>(S.gclient||GCLIENT_DEFAULT).trim();
+function loadGIS(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('구글 로그인 스크립트를 불러오지 못했습니다'));document.head.appendChild(s)});
+}
+function getToken(interactive){
+  if(G.token&&Date.now()<G.exp-60000)return Promise.resolve(G.token);
+  if(!interactive)return Promise.reject(new Error('auth'));
+  return loadGIS().then(()=>new Promise((ok,no)=>{
+    const tc=google.accounts.oauth2.initTokenClient({client_id:gid(),scope:'https://www.googleapis.com/auth/drive.appdata',
+      callback:r=>{if(r.error)return no(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;ok(G.token)},
+      error_callback:e=>no(new Error(e?.type||'popup'))});
+    tc.requestAccessToken({prompt:''});
+  }));
+}
+async function gfetch(url,o={}){
+  const t=await getToken(false);
+  const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){G.token=null;throw new Error('auth')}
+  if(!r.ok)throw new Error('Drive '+r.status);
+  return r;
+}
+async function findFile(){
+  if(G.fileId)return G.fileId;
+  const q=encodeURIComponent("name='mastodeck.json'");
+  const j=await(await gfetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json();
+  return G.fileId=j.files?.[0]?.id||null;
+}
+async function readRemote(){const id=await findFile();return id?(await gfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json():null}
+async function writeRemote(){
+  const body=JSON.stringify({v:1,tcfg:S.tcfg||0,accounts:S.accounts,columns:S.columns,width:S.width,done:S.done});
+  const id=await findFile();
+  if(id)return gfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+  const fd=new FormData();
+  fd.append('metadata',new Blob([JSON.stringify({name:'mastodeck.json',parents:['appDataFolder']})],{type:'application/json'}));
+  fd.append('file',new Blob([body],{type:'application/json'}));
+  const j=await(await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd})).json();
+  G.fileId=j.id;
+}
+function applyRemote(rem){
+  const key=l=>(l||[]).map(a=>a.id+'|'+a.token).sort().join();
+  const reload=key(S.accounts)!==key(rem.accounts);
+  S.accounts=rem.accounts||[];S.columns=rem.columns||[];S.width=rem.width||340;S.tcfg=rem.tcfg||0;
+  S.accounts.forEach(a=>{a.color=OLDC[a.color]||a.color});
+  saveRaw();
+  if(reload){location.reload();return}
+  renderRail();renderDeck();S.accounts.forEach(a=>syncStreams(a));
+  toast('다른 PC에서 바꾼 설정을 받아왔습니다');
+}
+async function syncNow(interactive){
+  if(!S.sync||!gid())return;
+  if(G.busy){G.again=true;return}
+  G.busy=true;setSync('busy');
+  try{
+    if(interactive)await getToken(true);
+    const rem=await readRemote();
+    let push=!rem;
+    if(rem){
+      let more=false;
+      for(const[k,v]of Object.entries(rem.done||{})){
+        const set=new Set(S.done[k]||[]),n=set.size;v.forEach(x=>set.add(x));
+        if(set.size!==n){S.done[k]=[...set].slice(-800);more=true}
+      }
+      if(more)saveRaw();
+      const lt=S.tcfg||0,rt=rem.tcfg||0;
+      if(rt>lt)applyRemote(rem);
+      else if(lt>rt)push=true;
+      if(!push)push=Object.entries(S.done).some(([k,v])=>{const rs=new Set(rem.done?.[k]||[]);return v.some(x=>!rs.has(x))});
+    }
+    if(push&&(S.accounts.length||rem))await writeRemote();
+    G.last=Date.now();setSync('on');
+  }catch(e){
+    if(/auth|popup|interaction|access_denied|consent/i.test(e.message))setSync('need');
+    else{setSync('err');console.warn('drive sync',e)}
+    if(interactive)toast('드라이브 동기화 실패: '+e.message);
+  }finally{
+    G.busy=false;
+    if(G.again){G.again=false;setTimeout(()=>syncNow(false),400)}
+  }
+}
+function schedulePush(){
+  if(!S.sync)return;
+  clearTimeout(G.timer);G.timer=setTimeout(()=>syncNow(false),2500);
+}
+const SYNC_TXT={off:'',busy:'동기화 중…',on:'드라이브와 동기화됨',need:'눌러서 구글 드라이브 다시 연결',err:'동기화 오류 · 눌러서 다시 시도'};
+function setSync(s){
+  G.state=s;
+  const b=document.getElementById('bSync');
+  if(b){b.hidden=!S.sync;b.dataset.s=s;b.title=SYNC_TXT[s]||''}
+  const t=document.getElementById('syncState');if(t)t.textContent=syncLabel();
+}
+function syncLabel(){
+  if(!S.sync)return'꺼짐';
+  if(G.state==='need')return'다시 연결이 필요합니다 (왼쪽 ☁ 버튼)';
+  if(G.state==='err')return'오류가 났습니다. 잠시 뒤 다시 시도하세요';
+  if(G.state==='busy')return'동기화 중…';
+  return G.last?'켜짐 · 마지막 동기화 '+rel(new Date(G.last).toISOString())+(rel(new Date(G.last).toISOString())==='방금'?'':' 전'):'켜짐';
+}
+function syncSection(){
+  if(!gid())return`<p>구글 드라이브에 설정을 저장해서 여러 PC가 자동으로 같은 설정을 쓰게 합니다. 먼저 구글 OAuth <b>클라이언트 ID</b>가 하나 필요합니다(처음 한 번만).</p>
+<label>클라이언트 ID<input class="field" id="gId" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+<div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="gIdSave">저장</button></div>`;
+  return`<p>상태: <b id="syncState">${esc(syncLabel())}</b></p><p>설정이 드라이브의 앱 전용 숨김 공간에 저장됩니다. 계정 토큰도 함께 저장되니 내 구글 계정에서만 쓰세요.</p>
+<div class="mb" style="justify-content:flex-start">${S.sync?'<button class="btn" id="gNow">지금 동기화</button><button class="btn ghost" id="gOff">동기화 끄기</button>':'<button class="btn" id="gOn">구글 드라이브 연결</button>'}<button class="btn ghost" id="gReset">클라이언트 ID 바꾸기</button></div>`;
+}
+function bindSync(b,re){
+  b.querySelector('#gIdSave')?.addEventListener('click',()=>{const v=b.querySelector('#gId').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('클라이언트 ID 형식이 아닙니다');S.gclient=v;saveRaw();re()});
+  b.querySelector('#gOn')?.addEventListener('click',()=>{S.sync=true;saveRaw();renderRail();syncNow(true).then(re)});
+  b.querySelector('#gNow')?.addEventListener('click',()=>syncNow(G.state==='need'||!G.token).then(re));
+  b.querySelector('#gOff')?.addEventListener('click',()=>{S.sync=false;saveRaw();try{G.token&&google.accounts.oauth2.revoke(G.token)}catch{}G.token=null;setSync('off');renderRail();re()});
+  b.querySelector('#gReset')?.addEventListener('click',()=>{if(!confirm('클라이언트 ID를 지우고 동기화를 끌까요?'))return;S.gclient='';S.sync=false;G.token=null;G.fileId=null;saveRaw();setSync('off');renderRail();re()});
+}
+setInterval(()=>{if(S.sync&&G.token&&!G.busy)syncNow(false)},120000);
+addEventListener('focus',()=>{if(S.sync&&G.token&&Date.now()-G.last>30000)syncNow(false)});
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
@@ -1136,6 +1270,8 @@ document.addEventListener('click',e=>{
   if(id==='bSet')return settingsModal();
   if(id==='wAdd')return addAccountModal();
   if(id==='wImp')return importModal();
+  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();return syncNow(true)}
+  if(id==='bSync')return syncNow(true);
   if(id==='cClose')return closeCompose();
   if(id==='cRx'){C.reply=null;return renderCompose()}
   if(id==='cCwB'){C.cw=!C.cw;renderCompose();if(C.cw)$('#cCw').focus();return}
@@ -1183,8 +1319,9 @@ $('#cClose').innerHTML=ic('x',20);
 $('#cFileL').insertAdjacentHTML('afterbegin',ic('image',20));
 renderRail();renderDeck();
 S.accounts.forEach(connect);
+if(S.sync&&gid()){setSync('need');setTimeout(()=>{if(G.state==='need')toast('왼쪽의 ☁ 버튼을 누르면 구글 드라이브와 동기화합니다')},1500)}
 // 프로필 사진·이름이 바뀌었을 수 있으니 시작할 때 한 번 갱신
-S.accounts.forEach(async a=>{try{const me=await api(a,'/api/v1/accounts/verify_credentials');Object.assign(a.me,{acct:me.acct,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis});save();renderRail()}catch{}});
+S.accounts.forEach(async a=>{try{const me=await api(a,'/api/v1/accounts/verify_credentials');Object.assign(a.me,{acct:me.acct,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis});save('quiet');renderRail()}catch{}});
 }
 </script>
 </body>
