@@ -115,6 +115,11 @@ body.resizing{cursor:col-resize;user-select:none}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
 .ver{margin-top:22px;font-size:11.5px;color:var(--dim);opacity:.7}
+.ntypes{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 6px}
+.nchk{display:flex!important;align-items:center;gap:7px;font-weight:500!important;color:var(--ink)!important;margin:0!important;font-size:14px!important;cursor:pointer}
+.nchk input{width:17px;height:17px;accent-color:var(--acc)}
+.btn.sm{height:34px;padding:0 13px;font-size:13px;flex:none}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.6;margin-top:12px}
 .wnote{margin:14px auto 0;max-width:420px;font-size:13.5px;color:var(--acc);line-height:1.6}
 .avb{display:block;border-radius:50%;align-self:start}
 .nm[data-pid],.ac[data-pid],.ctx b[data-pid],.cav[data-pid]{cursor:pointer}
@@ -858,7 +863,7 @@ function onEvent(a,m){
   if(m.event==='delete')return removeStatus(a.id,String(m.payload));
   if(m.event==='status.update'){const s=pay();eachStatus(a.id,s.id,t=>{Object.assign(t,s)});return}
   if(m.event==='notification'){
-    const n=pay();
+    const n=pay();liveNotify(a,n);
     for(const c of S.columns){
       if(c.acc!==a.id&&c.acc!=='*')continue;
       if(c.type==='notifications'||((c.type==='mentions'||c.type==='unreplied')&&n.type==='mention'))insert(c,[wrap(c,a,n)],'top');
@@ -1191,7 +1196,7 @@ function normBase(v){
 function addAccountModal(){
   const b=modal(`<h2>계정 추가</h2>
 <label>인스턴스 주소<input class="field" id="mBase" placeholder="mastodon.social" autocomplete="off" inputmode="url"></label>
-<ol><li>아래 버튼으로 그 인스턴스의 <b>새 애플리케이션</b> 페이지를 엽니다 (로그인 필요).</li><li>이름은 아무거나(예: 마스토덱). 권한은 <b>read</b>와 <b>write</b>가 체크돼 있으면 됩니다. 제출.</li><li>만들어진 앱을 눌러 <b>액세스 토큰</b>을 복사해 아래에 붙여넣습니다.</li></ol>
+<ol><li>아래 버튼으로 그 인스턴스의 <b>새 애플리케이션</b> 페이지를 엽니다 (로그인 필요).</li><li>이름은 아무거나(예: 마스토덱). 권한은 <b>read</b>, <b>write</b>, <b>push</b>(알림용)를 체크합니다. 제출.</li><li>만들어진 앱을 눌러 <b>액세스 토큰</b>을 복사해 아래에 붙여넣습니다.</li></ol>
 <div class="mb" style="justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="mOpen">토큰 발급 페이지 열기 ↗</button></div>
 <label>액세스 토큰<input class="field" id="mTok" type="password" autocomplete="off" spellcheck="false"></label>
 <p class="err" id="mErr"></p>
@@ -1207,7 +1212,11 @@ function addAccountModal(){
       const me=await api(tmp,'/api/v1/accounts/verify_credentials');
       let inst={};try{inst=await api(tmp,'/api/v2/instance')}catch{try{inst=await api(tmp,'/api/v1/instance')}catch{}}
       const host=inst.domain||inst.uri||new URL(base).host;
-      if(S.accounts.some(a=>a.base===base&&a.me.id===me.id))throw new Error('이미 추가된 계정입니다');
+      const dup=S.accounts.find(a=>a.base===base&&a.me.id===me.id);
+      if(dup){ // 이미 있는 계정이면 토큰만 새것으로 바꾼다
+        dup.token=token;save();closeModal();disconnect(dup.id);connect(dup);if(typeof writeAccMap==='function')writeAccMap();
+        return toast(handle(dup)+' 계정의 토큰을 새것으로 바꿨습니다');
+      }
       const a={id:uid(),base,host,token,
         me:{id:me.id,acct:me.acct,username:me.username,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis},
         color:COLORS[S.accounts.length%COLORS.length],
@@ -1341,6 +1350,7 @@ function settingsModal(){
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sAdd">+ 계정 추가</button></div></div>
 <div class="sec"><h3>기본 컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
 <div class="sec" id="syncSec"><h3>구글 드라이브 동기화</h3>${syncSection()}</div>
+<div class="sec" id="notifSec"><h3>알림</h3>${notifSection()}</div>
 <div class="sec"><h3>설정 코드로 옮기기</h3><p>드라이브를 쓰지 않을 때의 수동 방법입니다. 아래 코드를 복사해 다른 PC의 <b>가져오기</b>에 붙여넣으세요. 코드에는 토큰이 들어 있으니 남에게 보이지 마세요.</p>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sExp">설정 코드 복사</button></div>
 <textarea class="code" id="sImp" placeholder="여기에 다른 PC의 설정 코드를 붙여넣기" spellcheck="false"></textarea>
@@ -1350,6 +1360,7 @@ function settingsModal(){
   b.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{
     const a=accById(btn.dataset.del);
     if(!confirm(`${handle(a)} 계정과 그 계정의 컬럼을 이 덱에서 뺄까요?`))return;
+    if(D.push[a.id])pushOff(a);
     S.accounts=S.accounts.filter(x=>x!==a);S.columns=S.columns.filter(c=>c.acc!==a.id);
     disconnect(a.id);save();renderRail();
     S.columns.filter(c=>c.acc==='*').forEach(c=>{const r=R[c.id];if(r){r.el.remove();delete R[c.id]}});
@@ -1358,6 +1369,8 @@ function settingsModal(){
   b.querySelector('#sAdd').onclick=addAccountModal;
   const reSync=()=>{const s=b.querySelector('#syncSec');s.innerHTML='<h3>구글 드라이브 동기화</h3>'+syncSection();bindSync(s,reSync)};
   bindSync(b.querySelector('#syncSec'),reSync);
+  const reN=()=>{const s=b.querySelector('#notifSec');if(!s)return;s.innerHTML='<h3>알림</h3>'+notifSection();if(canPush())bindNotif(s,reN)};
+  if(canPush()){bindNotif(b.querySelector('#notifSec'),reN);Promise.all(S.accounts.filter(a=>D.push[a.id]).map(pushCheck)).then(reN)}
   b.querySelector('#sW').oninput=e=>{S.width=+e.target.value;b.querySelector('#sWv').textContent=S.width+'px';$('#deck').style.setProperty('--w',S.width+'px');save()};
   b.querySelector('#sExp').onclick=()=>{
     const code=b64e(JSON.stringify({v:1,accounts:S.accounts,columns:S.columns,width:S.width,done:S.done}));
@@ -1382,7 +1395,7 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const BUILD='20261220e';
+const BUILD='20261220f';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
 (async()=>{try{
   if(!/^https?:/.test(location.protocol))return;
@@ -1532,6 +1545,132 @@ function bindSync(b,re){
 setInterval(()=>{if(S.sync&&G.token&&!G.busy)syncNow(false)},120000);
 addEventListener('focus',()=>{if(S.sync&&G.token&&Date.now()-G.last>30000)syncNow(false)});
 
+/* ---------- 알림 (푸시 + 열려 있을 때) ---------- */
+// 기기마다 다른 설정이라 드라이브로 동기화하지 않고 따로 저장한다
+const DKEY='mastodeck.device';
+let D={};try{D=JSON.parse(localStorage.getItem(DKEY))||{}}catch{}
+D.push=D.push||{};D.types=D.types||{mention:true,follow:true,follow_request:true,favourite:false,reblog:false,poll:false,status:false};
+if(D.live===undefined)D.live=true;
+const saveD=()=>{try{localStorage.setItem(DKEY,JSON.stringify(D))}catch{}};
+const NTYPES=[['mention','멘션·답글·DM'],['follow','팔로우'],['follow_request','팔로우 요청'],['favourite','좋아요'],['reblog','부스트'],['poll','투표 종료'],['status','알림 켠 사람의 새 글']];
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
+const PST={}; // 계정별 푸시 상태 글
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function waitActive(reg){
+  if(reg.active)return reg;
+  const w=reg.installing||reg.waiting;
+  await new Promise(ok=>{if(!w)return ok();w.addEventListener('statechange',()=>{if(w.state==='activated')ok()});setTimeout(ok,8000)});
+  return reg;
+}
+// 서버(호스트)마다 푸시 키가 달라서 서비스 워커 등록도 호스트마다 따로 둔다
+const pushReg=host=>navigator.serviceWorker.register('sw.js',{scope:'./push/'+host+'/'}).then(waitActive);
+const mainReg=()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).then(waitActive);
+async function writeAccMap(){
+  // 알림이 어느 계정 것인지 서비스 워커가 알 수 있도록 '토큰 해시 → 계정' 표를 남긴다(토큰 자체는 저장하지 않음)
+  try{const m={};for(const a of S.accounts)m[await sha(a.token)]={id:a.id,acct:a.me.acct+'@'+a.host};
+    await (await caches.open('mastodeck')).put('acc-map',new Response(JSON.stringify(m),{headers:{'Content-Type':'application/json'}}))}catch{}
+}
+async function pushOn(a){
+  PST[a.id]='켜는 중…';
+  try{
+    const inst=await api(a,'/api/v2/instance');
+    const key=inst.configuration?.vapid?.public_key;
+    if(!key)throw new Error('이 서버는 웹 푸시를 지원하지 않습니다');
+    const reg=await pushReg(a.host);
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+    const j=sub.toJSON();
+    const alerts={};NTYPES.forEach(([k])=>alerts[k]=!!D.types[k]);
+    await api(a,'/api/v1/push/subscription',{method:'POST',json:{subscription:{endpoint:j.endpoint,keys:j.keys},data:{alerts,policy:'all'}}});
+    D.push[a.id]=j.endpoint;saveD();writeAccMap();
+    PST[a.id]='켜짐';
+  }catch(e){
+    PST[a.id]=/outside the authorized scopes/i.test(e.message)?'scope':'실패: '+e.message;
+    delete D.push[a.id];saveD();
+  }
+}
+async function pushOff(a){
+  try{await api(a,'/api/v1/push/subscription',{method:'DELETE'})}catch{}
+  delete D.push[a.id];saveD();PST[a.id]='꺼짐';
+  // 같은 서버의 다른 계정이 이 기기에서 더 이상 안 쓰면 브라우저 구독도 정리
+  if(!S.accounts.some(x=>x.host===a.host&&D.push[x.id])){try{const reg=await navigator.serviceWorker.getRegistration('./push/'+a.host+'/');const s=await reg?.pushManager.getSubscription();await s?.unsubscribe()}catch{}}
+}
+// 같은 토큰을 다른 기기에서 켜면 이 기기 구독이 밀려난다 → 상태 확인
+async function pushCheck(a){
+  if(!D.push[a.id])return PST[a.id]='꺼짐';
+  try{const s=await api(a,'/api/v1/push/subscription');PST[a.id]=s.endpoint===D.push[a.id]?'켜짐':'other'}
+  catch(e){PST[a.id]=/404|Record not found/i.test(e.message)?'other':'확인 실패: '+e.message}
+}
+function pushLabel(a){
+  const s=PST[a.id]||(D.push[a.id]?'켜짐':'꺼짐');
+  if(s==='scope')return'이 토큰에 push 권한이 없습니다. 오른쪽 \'토큰 바꾸기\'를 눌러 주세요.';
+  if(s==='other')return'다른 기기로 옮겨 갔습니다 (같은 토큰은 기기 하나에만 푸시가 갑니다)';
+  return s;
+}
+// 앱이 열려 있을 때 들어온 알림 (다른 탭을 보거나 화면이 가려져 있을 때만)
+async function liveNotify(a,n){
+  if(!D.live||!canPush()||Notification.permission!=='granted')return;
+  if(D.push[a.id]&&PST[a.id]!=='other')return; // 푸시가 이미 이 기기로 오므로 중복 방지
+  if(!D.types[n.type]||(document.visibilityState==='visible'&&document.hasFocus()))return;
+  const who=n.account?.display_name||n.account?.username||'';
+  const T={mention:'님이 멘션했습니다',follow:'님이 팔로우했습니다',follow_request:'님이 팔로우를 요청했습니다',favourite:'님이 좋아합니다',reblog:'님이 부스트했습니다',poll:'참여한 투표가 끝났습니다',status:'님이 새 글을 올렸습니다'};
+  const body=(n.status?clean(n.status.spoiler_text||n.status.content).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,140):'')+'\n→ '+handle(a);
+  try{const reg=await mainReg();reg.showNotification((n.type==='poll'?'':who)+(T[n.type]||n.type),{body,icon:n.account?.avatar||'icon-192.png',tag:'md-'+a.id+'-'+n.id,data:{acc:a.id,type:n.type}})}catch{}
+}
+// 알림을 눌러 들어왔을 때 해당 계정의 알림/답장 컬럼으로
+function openFromNotif(acc,type){
+  if(!acc)return;
+  const order=type==='mention'?['unreplied','mentions','notifications','dm','home']:['notifications','mentions','unreplied','home'];
+  for(const t of order){const c=S.columns.find(c=>c.acc===acc&&c.type===t);if(c)return jumpCol(c.id)}
+  accJump(acc);
+}
+function notifSection(){
+  if(!canPush())return`<p>이 브라우저에서는 알림을 쓸 수 없습니다. iPhone·iPad는 Safari에서 <b>홈 화면에 추가</b>한 앱으로 열어야 알림이 됩니다.</p>`;
+  const perm=Notification.permission;
+  return`<p>앱을 닫아 두어도 휴대폰·PC에 알림이 옵니다(마스토돈 웹 푸시). 계정마다 켜세요.</p>
+${perm==='denied'?'<p class="err">브라우저에서 이 사이트 알림이 차단돼 있습니다. 주소창의 자물쇠(사이트 설정) → 알림을 허용으로 바꿔 주세요.</p>':''}
+<div class="ntypes">${NTYPES.map(([k,l])=>`<label class="nchk"><input type="checkbox" data-nt="${k}"${D.types[k]?' checked':''}> ${l}</label>`).join('')}</div>
+${S.accounts.map(a=>{const on=!!D.push[a.id]&&PST[a.id]!=='other';const sc=PST[a.id]==='scope';return`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))} · <span data-pst="${a.id}">${esc(pushLabel(a))}</span></small></div>${sc?`<button class="btn ghost sm" data-tok="${a.id}">토큰 바꾸기</button>`:''}<button class="btn${on?' ghost':''} sm" data-push="${a.id}">${on?'끄기':'켜기'}</button></div>`}).join('')}
+<div class="mb" style="justify-content:flex-start"><button class="btn" id="nAll">모든 계정 켜기</button><button class="btn ghost" id="nTest">시험 알림</button></div>
+<label class="nchk" style="margin-top:12px"><input type="checkbox" id="nLive"${D.live?' checked':''}> 마스토덱이 열려 있지만 다른 창을 보고 있을 때도 알림 (푸시를 켜지 않은 계정)</label>
+<p class="hint">같은 계정 토큰은 기기 하나에만 푸시가 갑니다. 마지막으로 켠 기기로 옮겨 가요. 휴대폰에서 켜고, PC는 열려 있을 때 알림으로 쓰는 걸 권합니다.<br>토큰을 만들 때 <b>push</b> 권한을 체크해야 합니다.</p>`;
+}
+function bindNotif(sec,re){
+  const ask=async()=>{if(Notification.permission==='default')await Notification.requestPermission();if(Notification.permission!=='granted'){toast('알림 권한이 허용되지 않았습니다');re();return false}return true};
+  sec.querySelectorAll('[data-nt]').forEach(c=>c.onchange=async()=>{D.types[c.dataset.nt]=c.checked;saveD();for(const a of S.accounts)if(D.push[a.id])await pushOn(a);re()});
+  sec.querySelectorAll('[data-push]').forEach(b=>b.onclick=async()=>{
+    const a=accById(b.dataset.push);b.disabled=true;
+    if(D.push[a.id]&&PST[a.id]!=='other')await pushOff(a);else{if(!await ask())return;await pushOn(a)}
+    re();
+  });
+  sec.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>tokenModal(accById(b.dataset.tok)));
+  sec.querySelector('#nAll').onclick=async e=>{if(!await ask())return;e.target.disabled=true;for(const a of S.accounts)await pushOn(a);re()};
+  sec.querySelector('#nTest').onclick=async()=>{if(!await ask())return;try{(await mainReg()).showNotification('마스토덱 시험 알림',{body:'알림이 잘 옵니다.',icon:'icon-192.png',tag:'md-test'})}catch(e){toast('알림을 띄우지 못했습니다: '+e.message)}};
+  sec.querySelector('#nLive').onchange=e=>{D.live=e.target.checked;saveD();if(D.live)ask()};
+}
+// 토큰만 새것으로 바꾸기 (push 권한을 추가했을 때 등)
+function tokenModal(a){
+  const b=modal(`<h2>토큰 바꾸기</h2><p class="lead">${esc(handle(a))} 계정의 액세스 토큰을 새것으로 바꿉니다. 컬럼과 설정은 그대로입니다.</p>
+<ol><li>아래 버튼으로 마스토돈 <b>개발</b> 설정을 엽니다.</li><li>마스토덱용으로 만든 앱을 눌러 권한에서 <b>push</b>를 체크하고 저장합니다.</li><li>같은 화면의 <b>액세스 토큰 재생성</b>을 누른 뒤 새 토큰을 복사해 아래에 붙여넣습니다.</li></ol>
+<div class="mb" style="justify-content:flex-start"><a class="btn ghost" href="${esc(a.base)}/settings/applications" target="_blank" rel="noopener">개발 설정 열기 ↗</a></div>
+<label>새 액세스 토큰<input class="field" id="tTok" type="password" autocomplete="off" spellcheck="false"></label><p class="err" id="tErr"></p>
+<div class="mb"><button class="btn ghost" data-close>취소</button><button class="btn" id="tOk">바꾸기</button></div>`);
+  b.querySelector('#tOk').onclick=async()=>{
+    const token=b.querySelector('#tTok').value.trim(),err=b.querySelector('#tErr');if(!token)return;
+    err.textContent='확인 중…';
+    try{
+      const me=await api({base:a.base,token},'/api/v1/accounts/verify_credentials');
+      if(me.id!==a.me.id)throw new Error(`이 토큰은 @${me.acct} 계정 것입니다`);
+      a.token=token;save();disconnect(a.id);connect(a);writeAccMap();
+      delete PST[a.id];closeModal();toast('토큰을 바꿨습니다');settingsModal();
+    }catch(e){err.textContent='실패: '+e.message}
+  };
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.md==='open')openFromNotif(e.data.acc,e.data.type)});
+}
+
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target;
@@ -1613,6 +1752,9 @@ $('#deck').addEventListener('scroll',()=>$('#menu').hidden=true,{passive:true});
 $('#cClose').innerHTML=ic('x',20);
 $('#cFileL').insertAdjacentHTML('afterbegin',ic('image',20));
 renderRail();renderDeck();
+// 알림을 눌러 앱이 새로 열린 경우: 그 계정의 알림 컬럼으로
+{const q=new URLSearchParams(location.search);if(q.get('acc')){setTimeout(()=>openFromNotif(q.get('acc'),q.get('nt')||''),300);history.replaceState(null,'',location.pathname)}}
+if(Object.keys(D.push).length)writeAccMap();
 S.accounts.forEach(connect);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
 if(gid()&&(S.sync||!S.accounts.length))loadGIS().catch(()=>{});
