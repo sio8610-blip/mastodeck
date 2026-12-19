@@ -1,0 +1,14 @@
+{
+  "name": "마스토덱",
+  "short_name": "마스토덱",
+  "description": "여러 마스토돈 계정을 한 화면에서 보는 덱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121117",
+  "theme_color": "#0d0c11",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0c11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="마스토덱">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>마스토덱</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236364ff'/%3E%3Crect x='6' y='7' width='5' height='18' rx='2' fill='white'/%3E%3Crect x='13.5' y='7' width='5' height='18' rx='2' fill='white' opacity='.75'/%3E%3Crect x='21' y='7' width='5' height='18' rx='2' fill='white' opacity='.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -280,13 +287,39 @@ input[type=range]{accent-color:var(--acc)}
 .welcome .mb{justify-content:center}
 
 @media (max-width:700px){
- #rail{width:58px}
+ /* 휴대폰: 위에 컬럼 탭 줄, 아래에 계정·메뉴 바, 가운데 컬럼 한 개 */
+ body{flex-direction:column}
+ #rail{order:9;width:100%;flex-direction:row;padding:6px 12px calc(6px + env(safe-area-inset-bottom));gap:8px;border-right:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ #rail::-webkit-scrollbar{display:none}
+ .racc{flex-direction:row;gap:12px;padding:0 4px}
  .rb,.rbA,.rav{width:40px;height:40px}
- #deck{scroll-snap-type:x mandatory;padding:8px;gap:8px}
- .col{width:calc(100vw - 74px)!important;scroll-snap-align:start;border-radius:16px}
+ .rb.pen{margin:0 4px 0 0}
+ .rbA img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;pointer-events:none}
+ .rbA{-webkit-touch-callout:none;user-select:none}
+ #ctabs{display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 2px;overflow-x:auto;flex:none;scrollbar-width:none}
+ #ctabs::-webkit-scrollbar{display:none}
+ #ctabs button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 5px;border-radius:99px;background:var(--col);border:1px solid var(--line);color:var(--dim);font-size:13.5px;font-weight:650}
+ #ctabs button.on{background:var(--field);color:var(--ink);border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+ #ctabs img{width:24px;height:24px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
+ .ctall{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--accink)}
+ #ctabs em{font-style:normal;background:var(--bad);color:#17161d;font-size:11px;font-weight:800;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center}
+ #deck{flex:1;min-height:0;scroll-snap-type:x mandatory;padding:8px;gap:8px;scroll-padding:0 8px}
+ .col{width:calc(100vw - 16px)!important;scroll-snap-align:start;scroll-snap-stop:always;border-radius:18px}
+ .ch{padding:10px 6px 10px 12px;border-radius:17px 17px 0 0;cursor:default}
  .rz{display:none}
- #compose{position:fixed;inset:0 0 0 58px;z-index:20;width:auto}
+ .acts .a{min-height:40px;min-width:44px}
+ #compose{position:fixed;inset:0;z-index:40;width:auto;border:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+ #modal{padding:0;place-items:stretch}
+ .box,.box.wide,.box.picker{width:100%;max-height:none;height:100%;border-radius:0;border:0;padding-bottom:env(safe-area-inset-bottom)}
+ .box:not(.wide):not(.lb){padding:calc(20px + env(safe-area-inset-top)) 18px 24px}
+ .box.lb{height:auto;place-self:center;background:transparent}
+ .mh{padding-top:calc(12px + env(safe-area-inset-top))}
+ .welcome{padding:24px 16px}
+ #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 }
+#ctabs{display:none}
+@media (max-width:700px){#ctabs{display:flex}}
+.rbA.cur .rav{box-shadow:0 0 0 3px var(--rail),0 0 0 5px var(--c),0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -315,6 +348,7 @@ input[type=range]{accent-color:var(--acc)}
   <p class="hint">Ctrl+Enter로 게시 · 계정을 여러 개 고르면 모두에 올라갑니다</p>
 </section>
 
+<div id="ctabs" role="tablist" aria-label="컬럼"></div>
 <main id="deck"></main>
 <div id="modal" hidden><div class="box"></div></div>
 <div id="menu" hidden></div>
@@ -581,6 +615,7 @@ function colEl(c){
   return r.el;
 }
 function pill(r){
+  renderTabs();
   const b=r.el.querySelector('.newpill');
   b.hidden=!r.unread;b.textContent=`↑ 새 항목 ${r.unread}개`;
   const tot=Object.values(R).reduce((s,x)=>s+(x.unread||0),0);
@@ -716,6 +751,44 @@ async function unreplied(a,list){
   return list.filter(n=>keep.has(n));
 }
 
+/* ---------- 컬럼 이동 (휴대폰 탭 줄·계정 아이콘) ---------- */
+const isPhone=()=>matchMedia('(max-width:700px)').matches;
+const SHORT={unreplied:'미답장',notifications:'알림',favourites:'좋아요'};
+let CUR=null; // 지금 화면에 보이는 컬럼(휴대폰)
+function jumpCol(id){
+  const r=R[id];if(!r?.el)return;
+  // 이미 보고 있는 컬럼을 다시 누르면 맨 위로
+  if(isPhone()&&CUR===id){r.body.scrollTo({top:0,behavior:'smooth'});return}
+  r.el.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});
+  r.el.classList.remove('flash');void r.el.offsetWidth;r.el.classList.add('flash');
+  setCur(id);
+}
+function accJump(accId){
+  const a=accById(accId);if(!a)return;
+  const c=S.columns.find(c=>c.acc===accId&&c.type==='home')||S.columns.find(c=>c.acc===accId);
+  if(c)jumpCol(c.id);else openProfile(a.id,a.me.id);
+}
+function setCur(id){
+  if(CUR===id)return;CUR=id;
+  document.querySelectorAll('#ctabs [data-ct]').forEach(b=>{const on=b.dataset.ct===id;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);if(on)b.scrollIntoView({inline:'nearest',block:'nearest'})});
+  const acc=S.columns.find(c=>c.id===id)?.acc;
+  document.querySelectorAll('#rail [data-ra]').forEach(b=>b.classList.toggle('cur',b.dataset.ra===acc));
+}
+function renderTabs(){
+  const el=$('#ctabs');if(!el)return;
+  el.innerHTML=S.accounts.length?S.columns.map(c=>{
+    const a=accById(c.acc),u=R[c.id]?.unread||0;
+    const icon=c.acc==='*'?`<span class="ctall">${ic('home',13)}</span>`:a?`<img src="${esc(a.me.avatar)}" alt="" style="--c:${a.color}">`:'';
+    return`<button data-ct="${c.id}" role="tab" class="${c.id===CUR?'on':''}" aria-selected="${c.id===CUR}">${icon}<span>${esc(c.acc==='*'?'통합 '+(SHORT[c.type]||TYPES[c.type]?.n||''):SHORT[c.type]||colTitle(c))}</span>${u?`<em>${u>99?'99+':u}</em>`:''}</button>`;
+  }).join(''):'';
+}
+function trackCur(){
+  const deck=$('#deck'),x=deck.getBoundingClientRect().left;
+  let best=null,bd=1e9;
+  for(const c of S.columns){const el=R[c.id]?.el;if(!el)continue;const d=Math.abs(el.getBoundingClientRect().left-x);if(d<bd){bd=d;best=c.id}}
+  if(best)setCur(best);
+}
+
 function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
@@ -730,10 +803,12 @@ function renderDeck(){
     const fresh=!R[c.id];const el=colEl(c);deck.appendChild(el);
     if(fresh)load(c,'init');
   });
-  if(!S.columns.length)deck.innerHTML=`<div class="welcome"><h1>컬럼이 없습니다</h1><p>왼쪽 아래 + 버튼으로 컬럼을 추가하세요.</p><div class="mb"><button class="btn" id="wCol">컬럼 추가</button></div></div>`;
+  if(!S.columns.length)deck.innerHTML=`<div class="welcome"><h1>컬럼이 없습니다</h1><p>+ 버튼으로 컬럼을 추가하세요.</p><div class="mb"><button class="btn" id="wCol">컬럼 추가</button></div></div>`;
+  if(!S.columns.some(c=>c.id===CUR))CUR=null;
+  renderTabs();requestAnimationFrame(trackCur);
 }
 function renderRail(){
-  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA" data-ra="${a.id}" title="${esc(handle(a))}"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${a.color}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb sync" id="bSync" data-s="${G.state}" title="${SYNC_TXT[G.state]||''}"${S.sync?'':' hidden'}>${ic('cloud',22)}<i></i></button><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb" id="bSet" title="설정 · 계정">${ic('gear',22)}</button>`;
+  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA${S.columns.find(c=>c.id===CUR)?.acc===a.id?' cur':''}" data-ra="${a.id}" title="${esc(handle(a))} · 누르면 홈, 길게 누르면 프로필"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${a.color}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb sync" id="bSync" data-s="${G.state}" title="${SYNC_TXT[G.state]||''}"${S.sync?'':' hidden'}>${ic('cloud',22)}<i></i></button><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb" id="bSet" title="설정 · 계정">${ic('gear',22)}</button>`;
 }
 
 /* ---------- 실시간 스트리밍 ---------- */
@@ -1232,6 +1307,10 @@ function moveColTo(id,targetId,after){
 /* 컬럼 머리를 끌어서 순서 바꾸기 */
 {
   let drag=null;const deck=$('#deck');
+  // 휴대폰: 옆으로 밀 때 지금 보이는 컬럼을 탭 줄·계정 아이콘에 표시
+  let st0=0;deck.addEventListener('scroll',()=>{cancelAnimationFrame(st0);st0=requestAnimationFrame(trackCur)},{passive:true});
+  // 계정 아이콘을 길게 누르거나 오른쪽 클릭하면 그 계정 프로필
+  $('#rail').addEventListener('contextmenu',e=>{const ra=e.target.closest('[data-ra]');if(!ra)return;e.preventDefault();window._lp=Date.now();const a=accById(ra.dataset.ra);if(a)openProfile(a.id,a.me.id)});
   const clear=()=>deck.querySelectorAll('.drop-l,.drop-r,.dragging').forEach(e=>e.classList.remove('drop-l','drop-r','dragging'));
   deck.addEventListener('dragstart',e=>{
     const h=e.target.closest?.('.ch');const col=h?.closest('.col');if(!col)return;
@@ -1303,7 +1382,7 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const BUILD='20261220d';
+const BUILD='20261220e';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
 (async()=>{try{
   if(!/^https?:/.test(location.protocol))return;
@@ -1480,7 +1559,9 @@ document.addEventListener('click',e=>{
   const cf=t.closest('[data-cf]');
   if(cf){const f=C.files.splice(+cf.dataset.cf,1)[0];f?._u&&URL.revokeObjectURL(f._u);return renderCompose()}
   const ra=t.closest('[data-ra]');
-  if(ra){const a=accById(ra.dataset.ra);if(a)openProfile(a.id,a.me.id);return}
+  if(ra){if(Date.now()-(window._lp||0)<600)return;return accJump(ra.dataset.ra)}
+  const ctb=t.closest('[data-ct]');
+  if(ctb)return jumpCol(ctb.dataset.ct);
   const pe=t.closest('[data-pid]');
   if(pe){
     let acc;const pst=pe.closest('.st');
