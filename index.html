@@ -1303,7 +1303,7 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const BUILD='20261220c';
+const BUILD='20261220d';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
 (async()=>{try{
   if(!/^https?:/.test(location.protocol))return;
@@ -1363,6 +1363,7 @@ async function writeRemote(){
   G.fileId=j.id;
 }
 function applyRemote(rem){
+  if(!(rem.accounts||[]).length&&S.accounts.length)return; // 빈 설정으로 덮어쓰지 않기
   const key=l=>(l||[]).map(a=>a.id+'|'+a.token).sort().join();
   const reload=key(S.accounts)!==key(rem.accounts);
   S.accounts=rem.accounts||[];S.columns=rem.columns||[];S.width=rem.width||340;S.tcfg=rem.tcfg||0;
@@ -1388,13 +1389,19 @@ async function syncNow(interactive){
       }
       if(more)saveRaw();
       const lt=S.tcfg||0,rt=rem.tcfg||0;
-      if(rt>lt)applyRemote(rem);
+      const la=S.accounts.length,ra=(rem.accounts||[]).length;
+      // 계정이 없는 기기는 시간과 상관없이 드라이브 설정을 받는다.
+      // 계정이 있는 기기는 비어 있는 드라이브 설정을 받지 않고 오히려 자기 설정으로 되살린다.
+      if(!la&&ra)applyRemote(rem);
+      else if(la&&!ra)push=true;
+      else if(rt>lt)applyRemote(rem);
       else if(lt>rt)push=true;
       if(!push)push=Object.entries(S.done).some(([k,v])=>{const rs=new Set(rem.done?.[k]||[]);return v.some(x=>!rs.has(x))});
     }
-    if(push&&(S.accounts.length||rem))await writeRemote();
+    // 계정이 하나도 없는 빈 설정은 절대 드라이브에 쓰지 않는다
+    if(push&&S.accounts.length)await writeRemote();
     G.last=Date.now();setSync('on');
-    if(!rem&&!S.accounts.length)wNote(`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정을 골라 다시 눌러 주세요.`);
+    if(!S.accounts.length)wNote(rem?`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에 저장된 설정이 비어 있습니다. PC에서 마스토덱을 새로고침한 뒤 ☁ 버튼을 눌러 PC 설정을 다시 올리고, 여기서 다시 눌러 주세요.`:`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정을 골라 다시 눌러 주세요.`);
     else wNote('');
   }catch(e){
     wNote(/popup_blocked/.test(e.message)?'구글 로그인 창이 차단됐습니다. 브라우저의 팝업 차단을 풀고 다시 눌러 주세요. (카카오톡 등 앱 안 브라우저에서는 구글 로그인이 막힙니다. Chrome이나 Safari로 열어 주세요.)':/popup_closed|access_denied/.test(e.message)?'구글 로그인을 마치지 않았습니다. 다시 눌러 주세요.':'불러오지 못했습니다: '+e.message);
