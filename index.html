@@ -107,6 +107,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .ch .ib{color:color-mix(in srgb,var(--ink) 55%,transparent)}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
+.ver{margin-top:22px;font-size:11.5px;color:var(--dim);opacity:.7}
 .wnote{margin:14px auto 0;max-width:420px;font-size:13.5px;color:var(--acc);line-height:1.6}
 .avb{display:block;border-radius:50%;align-self:start}
 .nm[data-pid],.ac[data-pid],.ctx b[data-pid],.cav[data-pid]{cursor:pointer}
@@ -719,7 +720,7 @@ function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
   if(!S.accounts.length){
-    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}</div>`;
+    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}<p class="ver">버전 ${BUILD}</p></div>`;
     return;
   }
   deck.querySelector('.welcome')?.remove();
@@ -1302,6 +1303,14 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
+const BUILD='20261220c';
+// 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
+(async()=>{try{
+  if(!/^https?:/.test(location.protocol))return;
+  const t=await (await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'})).text();
+  const v=t.match(/const BUILD='(\w+)'/)?.[1];
+  if(v&&v!==BUILD&&sessionStorage.getItem('mdUpd')!==v){sessionStorage.setItem('mdUpd',v);location.replace(location.pathname+'?v='+v)}
+}catch{}})();
 const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
 const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
 const gid=()=>(S.gclient||GCLIENT_DEFAULT).trim();
@@ -1318,13 +1327,15 @@ function getToken(interactive){
     let done=false;
     const t=setTimeout(()=>{if(!done)wNote('구글 로그인 창이 보이지 않으면 팝업 차단을 풀거나, 카카오톡·마스토돈 앱 안 브라우저가 아닌 Chrome/Safari로 열어 주세요.')},6000);
     const ok=x=>{done=true;clearTimeout(t);ok0(x)},no=x=>{done=true;clearTimeout(t);no0(x)};
-    const tc=google.accounts.oauth2.initTokenClient({client_id:gid(),scope:'https://www.googleapis.com/auth/drive.appdata',
+    const tc=google.accounts.oauth2.initTokenClient({client_id:gid(),scope:'https://www.googleapis.com/auth/drive.appdata openid email',
       callback:r=>{if(r.error)return no(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;ok(G.token)},
       error_callback:e=>no(new Error(e?.type==='popup_failed_to_open'?'popup_blocked':e?.type||'popup'))});
-    tc.requestAccessToken({prompt:''});
+    tc.requestAccessToken({prompt:G.pick?'select_account':''});G.pick=false;
   });
   return window.google?.accounts?.oauth2?ask():loadGIS().then(ask);
 }
+// 어떤 구글 계정으로 로그인했는지(화면에 보여 주기만 함)
+async function gWho(){try{const j=await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();G.email=j.email||'';setSync(G.state)}catch{}}
 // 첫 화면(계정 없음)에서 진행 상황을 바로 보여 주는 줄
 function wNote(msg){const n=document.getElementById('wNote');if(n){n.hidden=!msg;n.textContent=msg||''}}
 async function gfetch(url,o={}){
@@ -1366,7 +1377,7 @@ async function syncNow(interactive){
   if(G.busy){G.again=true;return}
   G.busy=true;setSync('busy');
   try{
-    if(interactive)await getToken(true);
+    if(interactive){await getToken(true);await gWho()}
     const rem=await readRemote();
     let push=!rem;
     if(rem){
@@ -1383,7 +1394,7 @@ async function syncNow(interactive){
     }
     if(push&&(S.accounts.length||rem))await writeRemote();
     G.last=Date.now();setSync('on');
-    if(!rem&&!S.accounts.length)wNote('이 구글 계정의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정으로 로그인했는지 확인해 주세요.');
+    if(!rem&&!S.accounts.length)wNote(`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정을 골라 다시 눌러 주세요.`);
     else wNote('');
   }catch(e){
     wNote(/popup_blocked/.test(e.message)?'구글 로그인 창이 차단됐습니다. 브라우저의 팝업 차단을 풀고 다시 눌러 주세요. (카카오톡 등 앱 안 브라우저에서는 구글 로그인이 막힙니다. Chrome이나 Safari로 열어 주세요.)':/popup_closed|access_denied/.test(e.message)?'구글 로그인을 마치지 않았습니다. 다시 눌러 주세요.':'불러오지 못했습니다: '+e.message);
@@ -1416,7 +1427,7 @@ function syncLabel(){
     return'오류: '+e.slice(0,240);
   }
   if(G.state==='busy')return'동기화 중…';
-  return G.last?'켜짐 · 마지막 동기화 '+rel(new Date(G.last).toISOString())+(rel(new Date(G.last).toISOString())==='방금'?'':' 전'):'켜짐';
+  return(G.email?G.email+' · ':'')+(G.last?'켜짐 · 마지막 동기화 '+rel(new Date(G.last).toISOString())+(rel(new Date(G.last).toISOString())==='방금'?'':' 전'):'켜짐');
 }
 function syncSection(){
   if(!gid())return`<p>구글 드라이브에 설정을 저장해서 여러 PC가 자동으로 같은 설정을 쓰게 합니다. 먼저 구글 OAuth <b>클라이언트 ID</b>가 하나 필요합니다(처음 한 번만).</p>
@@ -1451,7 +1462,7 @@ document.addEventListener('click',e=>{
   if(id==='bSet')return settingsModal();
   if(id==='wAdd')return addAccountModal();
   if(id==='wImp')return importModal();
-  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();wNote('구글 로그인 창을 여는 중…');return syncNow(true)}
+  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();G.token=null;G.fileId=null;G.pick=true;wNote('구글 로그인 창을 여는 중…');return syncNow(true)}
   if(id==='bSync')return syncNow(true);
   if(id==='cClose')return closeCompose();
   if(id==='cRx'){C.reply=null;return renderCompose()}
