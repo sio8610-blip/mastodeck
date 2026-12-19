@@ -1172,12 +1172,21 @@ function importModal(){
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
 const BUILD=document.querySelector('meta[name="build"]')?.content||'dev';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
-(async()=>{try{
+// 새 버전 확인: 열 때, 그리고 휴대폰에서 다른 앱·탭에 갔다가 돌아올 때(페이지가 새로 열리지 않으므로)
+let updAt=0;
+async function checkUpdate(){try{
   if(!/^https?:/.test(location.protocol)||/[?&](code|error)=/.test(location.search))return; // 로그인에서 돌아오는 중에는 건드리지 않음
+  if(Date.now()-updAt<60e3)return;updAt=Date.now();
   const t=await (await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'})).text();
   const v=t.match(/<meta name="build" content="(\w+)"/)?.[1];
-  if(v&&v!==BUILD&&sessionStorage.getItem('mdUpd')!==v){sessionStorage.setItem('mdUpd',v);location.replace(location.pathname+'?v='+v)}
-}catch{}})();
+  if(!v||v===BUILD||sessionStorage.getItem('mdUpd')===v)return;
+  // 글을 쓰는 중이면 날리지 않도록 다음 기회로 미룬다
+  const c=document.getElementById('compose');if(c&&!c.hidden&&c.querySelector('textarea')?.value.trim()){updAt=0;return}
+  sessionStorage.setItem('mdUpd',v);location.replace(location.pathname+'?v='+v);
+}catch{}}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+addEventListener('pageshow',e=>{if(e.persisted){updAt=0;checkUpdate()}});
 const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
 const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
 const gid=()=>(S.gclient||GCLIENT_DEFAULT).trim();
