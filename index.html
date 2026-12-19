@@ -1142,7 +1142,7 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const GCLIENT_DEFAULT='';
+const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
 const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
 const gid=()=>(S.gclient||GCLIENT_DEFAULT).trim();
 function loadGIS(){
