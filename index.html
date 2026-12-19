@@ -107,6 +107,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .ch .ib{color:color-mix(in srgb,var(--ink) 55%,transparent)}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
+.wnote{margin:14px auto 0;max-width:420px;font-size:13.5px;color:var(--acc);line-height:1.6}
 .avb{display:block;border-radius:50%;align-self:start}
 .nm[data-pid],.ac[data-pid],.ctx b[data-pid],.cav[data-pid]{cursor:pointer}
 .nm[data-pid]:hover,.ctx b[data-pid]:hover{text-decoration:underline}
@@ -718,7 +719,7 @@ function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
   if(!S.accounts.length){
-    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div>':''}</div>`;
+    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}</div>`;
     return;
   }
   deck.querySelector('.welcome')?.remove();
@@ -1308,16 +1309,24 @@ function loadGIS(){
   if(window.google?.accounts?.oauth2)return Promise.resolve();
   return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('구글 로그인 스크립트를 불러오지 못했습니다'));document.head.appendChild(s)});
 }
+// 휴대폰 브라우저는 '누른 그 순간'에 연 팝업만 허용한다. 그래서 로그인 스크립트를 미리 불러 두고,
+// 이미 불러온 상태면 기다리지 않고 바로 로그인 창을 연다.
 function getToken(interactive){
   if(G.token&&Date.now()<G.exp-60000)return Promise.resolve(G.token);
   if(!interactive)return Promise.reject(new Error('auth'));
-  return loadGIS().then(()=>new Promise((ok,no)=>{
+  const ask=()=>new Promise((ok0,no0)=>{
+    let done=false;
+    const t=setTimeout(()=>{if(!done)wNote('구글 로그인 창이 보이지 않으면 팝업 차단을 풀거나, 카카오톡·마스토돈 앱 안 브라우저가 아닌 Chrome/Safari로 열어 주세요.')},6000);
+    const ok=x=>{done=true;clearTimeout(t);ok0(x)},no=x=>{done=true;clearTimeout(t);no0(x)};
     const tc=google.accounts.oauth2.initTokenClient({client_id:gid(),scope:'https://www.googleapis.com/auth/drive.appdata',
       callback:r=>{if(r.error)return no(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;ok(G.token)},
-      error_callback:e=>no(new Error(e?.type||'popup'))});
+      error_callback:e=>no(new Error(e?.type==='popup_failed_to_open'?'popup_blocked':e?.type||'popup'))});
     tc.requestAccessToken({prompt:''});
-  }));
+  });
+  return window.google?.accounts?.oauth2?ask():loadGIS().then(ask);
 }
+// 첫 화면(계정 없음)에서 진행 상황을 바로 보여 주는 줄
+function wNote(msg){const n=document.getElementById('wNote');if(n){n.hidden=!msg;n.textContent=msg||''}}
 async function gfetch(url,o={}){
   const t=await getToken(false);
   const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
@@ -1374,7 +1383,10 @@ async function syncNow(interactive){
     }
     if(push&&(S.accounts.length||rem))await writeRemote();
     G.last=Date.now();setSync('on');
+    if(!rem&&!S.accounts.length)wNote('이 구글 계정의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정으로 로그인했는지 확인해 주세요.');
+    else wNote('');
   }catch(e){
+    wNote(/popup_blocked/.test(e.message)?'구글 로그인 창이 차단됐습니다. 브라우저의 팝업 차단을 풀고 다시 눌러 주세요. (카카오톡 등 앱 안 브라우저에서는 구글 로그인이 막힙니다. Chrome이나 Safari로 열어 주세요.)':/popup_closed|access_denied/.test(e.message)?'구글 로그인을 마치지 않았습니다. 다시 눌러 주세요.':'불러오지 못했습니다: '+e.message);
     if(/auth|popup|interaction|access_denied|consent/i.test(e.message))setSync('need');
     else{G.err=String(e.message||e);setSync('err');console.warn('drive sync',e)}
     if(interactive)toast('드라이브 동기화 실패: '+e.message);
@@ -1439,7 +1451,7 @@ document.addEventListener('click',e=>{
   if(id==='bSet')return settingsModal();
   if(id==='wAdd')return addAccountModal();
   if(id==='wImp')return importModal();
-  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();return syncNow(true)}
+  if(id==='wDrive'){S.sync=true;saveRaw();renderRail();wNote('구글 로그인 창을 여는 중…');return syncNow(true)}
   if(id==='bSync')return syncNow(true);
   if(id==='cClose')return closeCompose();
   if(id==='cRx'){C.reply=null;return renderCompose()}
@@ -1503,6 +1515,8 @@ $('#cClose').innerHTML=ic('x',20);
 $('#cFileL').insertAdjacentHTML('afterbegin',ic('image',20));
 renderRail();renderDeck();
 S.accounts.forEach(connect);
+// 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
+if(gid()&&(S.sync||!S.accounts.length))loadGIS().catch(()=>{});
 if(S.sync&&gid()){setSync('need');setTimeout(()=>{if(G.state==='need')toast('왼쪽의 ☁ 버튼을 누르면 구글 드라이브와 동기화합니다')},1500)}
 // 프로필 사진·이름이 바뀌었을 수 있으니 시작할 때 한 번 갱신
 S.accounts.forEach(async a=>{try{const me=await api(a,'/api/v1/accounts/verify_credentials');Object.assign(a.me,{acct:me.acct,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis});save('quiet');renderRail()}catch{}});
