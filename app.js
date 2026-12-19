@@ -514,7 +514,7 @@ function renderDeck(){
   renderTabs();requestAnimationFrame(trackCur);
 }
 function renderRail(){
-  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA${S.columns.find(c=>c.id===CUR)?.acc===a.id?' cur':''}" data-ra="${a.id}" title="${esc(handle(a))} · 누르면 홈, 길게 누르면 프로필"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${okColor(a.color)}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb${syncWarn()?' warn':''}" id="bSet" title="${syncWarn()?'드라이브에 아직 안 올라간 변경이 있습니다 · ':''}설정 · 계정">${ic('gear',22)}</button>`;
+  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA${S.columns.find(c=>c.id===CUR)?.acc===a.id?' cur':''}" data-ra="${a.id}" title="${esc(handle(a))} · ${isPhone()?'누르면 홈, 길게 누르면 프로필':'누르면 프로필'}"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${okColor(a.color)}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb${syncWarn()?' warn':''}" id="bSet" title="${syncWarn()?'드라이브에 아직 안 올라간 변경이 있습니다 · ':''}설정 · 계정">${ic('gear',22)}</button>`;
 }
 
 /* ---------- 실시간 스트리밍 ---------- */
@@ -1533,7 +1533,9 @@ document.addEventListener('click',e=>{
   const cf=t.closest('[data-cf]');
   if(cf){const f=C.files.splice(+cf.dataset.cf,1)[0];f?._u&&URL.revokeObjectURL(f._u);return renderCompose()}
   const ra=t.closest('[data-ra]');
-  if(ra){if(Date.now()-(window._lp||0)<600)return;return accJump(ra.dataset.ra)}
+  if(ra){if(Date.now()-(window._lp||0)<600)return;
+    // 휴대폰: 누르면 그 계정 홈으로(길게 누르면 프로필) · PC: 누르면 프로필
+    if(isPhone())return accJump(ra.dataset.ra);const a=accById(ra.dataset.ra);return a&&openProfile(a.id,a.me.id)}
   const ctb=t.closest('[data-ct]');
   if(ctb)return jumpCol(ctb.dataset.ct);
   const pe=t.closest('[data-pid]');
