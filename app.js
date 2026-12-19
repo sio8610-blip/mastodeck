@@ -1202,6 +1202,12 @@ async function checkUpdate(){try{
   sessionStorage.setItem('mdUpd',v);location.replace(location.pathname+'?v='+v);
 }catch{}}
 checkUpdate();
+// iPhone: 글쓰기 키보드가 올라오면 iOS가 페이지 전체를 위로 밀고, 키보드가 내려가도 되돌리지 않아 위쪽이 잘린 채로 남는다.
+// 화면은 컬럼 안에서만 스크롤되므로, 페이지 자체가 밀려 있으면 맨 위로 되돌린다.
+const unshift=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(scrollY||document.documentElement.scrollTop)scrollTo(0,0)};
+document.addEventListener('focusout',()=>setTimeout(unshift,300));
+addEventListener('scroll',()=>setTimeout(unshift,100),{passive:true});
+window.visualViewport?.addEventListener('resize',()=>setTimeout(unshift,300));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 addEventListener('pageshow',e=>{if(e.persisted){updAt=0;checkUpdate()}});
 const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
