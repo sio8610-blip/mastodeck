@@ -912,13 +912,17 @@ async function oauthApp(base){
   all[k]={id:j.client_id,secret:j.client_secret};localStorage.setItem(AKEY,JSON.stringify(all));
   return all[k];
 }
-async function login(base){
+// want: 다시 로그인하려는 계정(있으면). 같은 서버에 계정이 여럿이면, 서버에 이미 로그인된 계정으로
+// 그냥 승인돼 버리므로 force_login으로 어느 계정인지 다시 고르게 한다
+async function login(base,want){
   const app=await oauthApp(base);
   const verifier=rnd(48),state=rnd(16);
   const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
-  localStorage.setItem(OKEY,JSON.stringify({base,state,verifier,t:Date.now()}));
+  localStorage.setItem(OKEY,JSON.stringify({base,state,verifier,want:want?.id||null,t:Date.now()}));
   const u=new URL(base+'/oauth/authorize');
-  for(const[k,v]of Object.entries({client_id:app.id,redirect_uri:REDIR(),response_type:'code',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'}))u.searchParams.set(k,v);
+  const q={client_id:app.id,redirect_uri:REDIR(),response_type:'code',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'};
+  if(want||S.accounts.some(a=>a.base===base))q.force_login='true';
+  for(const[k,v]of Object.entries(q))u.searchParams.set(k,v);
   location.href=u.href;
 }
 // 로그인 화면에서 돌아왔을 때 (?code=…&state=…)
@@ -938,7 +942,11 @@ async function finishLogin(q){
       if(j.error==='invalid_client'){const all=apps();delete all[p.base+'|'+REDIR()];localStorage.setItem(AKEY,JSON.stringify(all))}
       throw new Error(j.error_description||j.error||'HTTP '+r.status);
     }
-    toast(await addWithToken(p.base,j.access_token,true));
+    const msg=await addWithToken(p.base,j.access_token,true);
+    const w=p.want&&S.accounts.find(a=>a.id===p.want);
+    if(w){let me=null;try{me=await api({base:p.base,token:j.access_token},'/api/v1/accounts/verify_credentials')}catch{}
+      if(me&&me.id!==w.me.id)return toast(`@${me.acct} 계정으로 로그인됐습니다. ${handle(w)} 계정은 아직입니다. 다시 로그인을 누른 뒤, 로그인 화면에서 ${handle(w)} 계정으로 들어가 주세요.`)}
+    toast(msg);
   }catch(e){toast('로그인 실패: '+e.message)}
 }
 // 토큰으로 계정 추가. device=true면 이 기기 전용 로그인(기기마다 푸시를 따로 받기 위함)
@@ -1443,7 +1451,7 @@ function tokenModal(a){
 <label>새 액세스 토큰<input class="field" id="tTok" type="password" autocomplete="off" spellcheck="false"></label>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="tOk">토큰 바꾸기</button></div></details>
 <div class="mb"><button class="btn ghost" data-close>닫기</button></div>`);
-  b.querySelector('#tLogin').onclick=async e=>{e.target.disabled=true;b.querySelector('#tErr').textContent='로그인 화면으로 이동하는 중…';try{await login(a.base)}catch(x){b.querySelector('#tErr').textContent=netMsg(x);e.target.disabled=false}};
+  b.querySelector('#tLogin').onclick=async e=>{e.target.disabled=true;b.querySelector('#tErr').textContent='로그인 화면으로 이동하는 중…';try{await login(a.base,a)}catch(x){b.querySelector('#tErr').textContent=netMsg(x);e.target.disabled=false}};
   b.querySelector('#tOk').onclick=async()=>{
     const token=b.querySelector('#tTok').value.trim(),err=b.querySelector('#tErr');if(!token)return;
     err.textContent='확인 중…';
@@ -1508,7 +1516,7 @@ document.addEventListener('click',e=>{
     if(m){e.preventDefault();return openProfile(mit.acc,m.id)}
   }
   const rl=t.closest('[data-relog]');
-  if(rl){const a=S.accounts.find(x=>x.id===rl.dataset.relog);if(a){rl.disabled=true;login(a.base).catch(e=>{rl.disabled=false;toast('로그인을 시작하지 못했습니다: '+e.message)})}return}
+  if(rl){const a=S.accounts.find(x=>x.id===rl.dataset.relog);if(a){rl.disabled=true;login(a.base,a).catch(e=>{rl.disabled=false;toast('로그인을 시작하지 못했습니다: '+e.message)})}return}
   const cact=t.closest('[data-cact]');
   if(cact){const col=cact.closest('[data-c]');if(col)colAction(col.dataset.c,cact.dataset.cact,cact);return}
   const art=t.closest('.st');if(!art)return;
