@@ -62,18 +62,38 @@ const I={
 const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
 /* ---------- API ---------- */
+// 이 기기 전용 로그인이 거부되면(앱 권한 삭제·만료 등) 동기화된 공용 로그인으로 한 번 더 시도하고, 되면 그쪽으로 바꾼다
+async function afetch(a,url,init={}){
+  const go=t=>fetch(url,{...init,headers:{...init.headers,Authorization:'Bearer '+t}});
+  const t=tok(a);let r=await go(t);
+  if(r.status===401&&a.id&&DT[a.id]===t&&a.token&&a.token!==t){
+    const r2=await go(a.token);
+    if(r2.status!==401){
+      if(DT[a.id]===t){delete DT[a.id];saveDT();disconnect(a.id);connect(a);
+        toast(handle(a)+': 이 기기 로그인이 만료돼 다른 기기의 로그인으로 바꿨습니다. 이 기기로 알림을 받으려면 ⚙ 설정에서 다시 로그인하세요')}
+      r=r2;
+    }
+  }
+  return r;
+}
+async function fail(a,r){
+  let m='HTTP '+r.status;try{const j=await r.json();if(j.error)m=j.error}catch{}
+  const e=new Error(r.status===401?'로그인이 만료됐거나 권한이 취소됐습니다':m);
+  if(r.status===401){e.auth=true;e.acc=a.id}
+  throw e;
+}
 async function api(a,path,o={}){
-  const h={Authorization:'Bearer '+tok(a)};
+  const h={};
   let body=o.form;
   if(o.json){h['Content-Type']='application/json';body=JSON.stringify(o.json)}
   if(o.idem)h['Idempotency-Key']=o.idem;
-  const r=await fetch(path.startsWith('http')?path:a.base+path,{method:o.method||(body?'POST':'GET'),headers:h,body});
-  if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j.error)m=j.error}catch{}throw new Error(m)}
+  const r=await afetch(a,path.startsWith('http')?path:a.base+path,{method:o.method||(body?'POST':'GET'),headers:h,body});
+  if(!r.ok)await fail(a,r);
   return r.status===204?null:r.json();
 }
 async function page(a,url){
-  const r=await fetch(url,{headers:{Authorization:'Bearer '+tok(a)}});
-  if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j.error)m=j.error}catch{}throw new Error(m)}
+  const r=await afetch(a,url);
+  if(!r.ok)await fail(a,r);
   const data=await r.json();
   const link=r.headers.get('Link');
   const m=(link||'').match(/<([^>]+)>;\s*rel="next"/);
@@ -365,7 +385,9 @@ async function load(c,mode){
   insert(c,got,mode==='init'?'replace':mode==='older'?'bottom':'top');
   const bad=res.filter(x=>x.status==='rejected');
   const more=accs.some(a=>r.next[a.id]);
-  if(bad.length)foot(r,`불러오지 못했습니다: ${esc(bad[0].reason?.message||'오류')} · <button data-cact="retry">다시 시도</button>`);
+  const authBad=bad.find(x=>x.reason?.auth&&S.accounts.some(a=>a.id===x.reason.acc))?.reason;
+  if(authBad){const a=S.accounts.find(x=>x.id===authBad.acc);foot(r,`${esc(handle(a))}: 로그인이 만료됐거나 권한이 취소됐습니다 · <button data-relog="${esc(a.id)}">다시 로그인</button>`)}
+  else if(bad.length)foot(r,`불러오지 못했습니다: ${esc(bad[0].reason?.message||'오류')} · <button data-cact="retry">다시 시도</button>`);
   else if(mode!=='newer')foot(r,more?'':r.items.length?'더 이상 없습니다':c.type==='unreplied'?'답장할 멘션이 없습니다 ✓':'아직 아무것도 없습니다');
   // 화면이 덜 찼으면 (답장 안 한 멘션처럼 걸러지는 컬럼) 조금 더 불러오기
   if(mode==='init')r.auto=0;
@@ -927,7 +949,12 @@ async function addWithToken(base,token,device){
   const host=inst.domain||inst.uri||new URL(base).host;
   const dup=S.accounts.find(a=>a.base===base&&a.me.id===me.id);
   if(dup){ // 이미 있는 계정
-    if(device){DT[dup.id]=token;saveDT()}else{dup.token=token;save()}
+    if(device){
+      DT[dup.id]=token;saveDT();
+      // 공용 로그인(다른 기기에도 동기화되는 것)도 죽어 있으면 새 로그인으로 바꿔 둔다
+      let ok=false;try{ok=(await fetch(base+'/api/v1/accounts/verify_credentials',{headers:{Authorization:'Bearer '+dup.token}})).status!==401}catch{ok=true}
+      if(!ok){dup.token=token;save()}
+    }else{dup.token=token;save()}
     disconnect(dup.id);connect(dup);if(typeof writeAccMap==='function')writeAccMap();
     if(typeof PST!=='undefined')delete PST[dup.id];
     return device?handle(dup)+' 계정에 이 기기로 로그인했습니다':handle(dup)+' 계정의 토큰을 새것으로 바꿨습니다';
@@ -1471,6 +1498,8 @@ document.addEventListener('click',e=>{
     const m=ms?.mentions?.find(x=>x.url===men.href);
     if(m){e.preventDefault();return openProfile(mit.acc,m.id)}
   }
+  const rl=t.closest('[data-relog]');
+  if(rl){const a=S.accounts.find(x=>x.id===rl.dataset.relog);if(a){rl.disabled=true;login(a.base).catch(e=>{rl.disabled=false;toast('로그인을 시작하지 못했습니다: '+e.message)})}return}
   const cact=t.closest('[data-cact]');
   if(cact){const col=cact.closest('[data-c]');if(col)colAction(col.dataset.c,cact.dataset.cact,cact);return}
   const art=t.closest('.st');if(!art)return;
