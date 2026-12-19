@@ -107,6 +107,46 @@ body.resizing{cursor:col-resize;user-select:none}
 .ch .ib{color:color-mix(in srgb,var(--ink) 55%,transparent)}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
+.avb{display:block;border-radius:50%;align-self:start}
+.nm[data-pid],.ac[data-pid],.ctx b[data-pid],.cav[data-pid]{cursor:pointer}
+.nm[data-pid]:hover,.ctx b[data-pid]:hover{text-decoration:underline}
+.via{color:var(--dim);font-size:12px;margin-top:4px}
+.det{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:10px;padding:9px 0 2px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+.det b{color:var(--ink);font-weight:600}
+.pf{padding-bottom:8px}
+.pfh{height:170px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--field)),color-mix(in srgb,#f7b8c8 16%,var(--field)))}
+.pfh img{display:block;width:100%;height:100%;object-fit:cover}
+.pfb{padding:0 20px 14px}
+.pftop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:-44px}
+.pfa{width:92px;height:92px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--col);background:var(--field)}
+.pfbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pfbtn .btn{height:38px;display:inline-flex;align-items:center;font-size:14px}
+.pfb h3{font-size:21px;margin:12px 0 0;display:flex;align-items:center;gap:6px;letter-spacing:-.02em}
+.pfacct{color:var(--dim);font-size:14px;margin-right:6px}
+.tag{font-style:normal;font-size:11.5px;font-weight:650;background:var(--field);color:var(--dim);padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:1px}
+.lk{color:var(--dim);display:inline-flex}
+.pfn{margin-top:12px;font-size:14.5px}
+.pfd{margin:12px 0 0;display:grid;gap:1px;border-radius:12px;overflow:hidden;background:var(--line)}
+.pff{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);background:var(--field);font-size:13.5px}
+.pff dt{padding:8px 10px;color:var(--dim);font-weight:600}
+.pff dd{margin:0;padding:8px 10px;overflow-wrap:anywhere}
+.pff dd a{color:#c8cdff}
+.pff.ok dd{color:var(--boost)}
+.pfs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;color:var(--dim);font-size:14px}
+.pfs b{color:var(--ink)}
+.ptabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:63px;background:var(--col);z-index:1}
+.ptabs button{padding:12px 12px 10px;color:var(--dim);font-weight:600;font-size:14px;border-bottom:2px solid transparent;flex:none}
+.ptabs button.on{color:var(--ink);border-color:var(--acc)}
+.pin{font-size:12px;color:var(--dim);padding:10px 14px 0 67px}
+.ar{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.ar:hover,.ar:focus-visible{background:var(--hover)}
+.ar .av{width:48px;height:48px;flex:none}
+.arb{flex:1;line-height:1.35}
+.arn{display:flex;align-items:center;gap:5px}
+.arn b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar small{color:var(--dim);font-size:13px}
+.ars{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:13.5px;color:var(--dim)}
+.ars b{color:var(--ink);font-weight:700}
 @keyframes sp{to{transform:rotate(360deg)}}
 .body{flex:1;overflow-y:auto;overscroll-behavior:contain;border-radius:0 0 19px 19px}
 .newpill{position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:3;background:var(--accbg);color:var(--accink);font-size:13px;font-weight:650;padding:7px 16px;border-radius:99px;box-shadow:0 6px 18px #5a4f8a2a}
@@ -313,6 +353,7 @@ const I={
  lock:'M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM9 8V6a3 3 0 0 1 6 0v2H9z',
  mail:'M20 4H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z',
  moon:'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.39 5.39 0 0 1 12.4 4.1 9.2 9.2 0 0 0 12 3z',
+ back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
  check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
  at:'M12 2a10 10 0 0 0 0 20h5v-2h-5a8 8 0 1 1 8-8v1.43c0 .79-.71 1.57-1.5 1.57s-1.5-.78-1.5-1.57V12a5 5 0 1 0-1.46 3.53A3.5 3.5 0 0 0 18.5 17c1.97 0 3.5-1.6 3.5-3.57V12A10 10 0 0 0 12 2zm0 13a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
  home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
@@ -438,17 +479,24 @@ function cardHTML(s){
   return`<a class="card" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${c.image?`<img src="${esc(c.image)}" alt="" loading="lazy">`:''}<div><b>${esc(c.title)}</b><small>${esc(c.description||c.provider_name||'')}</small></div></a>`;
 }
 const VIS={private:['lock','팔로워만'],direct:['mail','멘션한 사람만'],unlisted:['moon','조용한 공개']};
+const VISN={public:'공개',unlisted:'조용한 공개',private:'팔로워',direct:'멘션한 사람만'};
+const fullDate=iso=>new Date(iso).toLocaleString('ko-KR',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function metaLine(it,s){
+  const app=s.application?.name;
+  if(it.focus)return`<div class="det"><span>${esc(fullDate(s.created_at))}${app?` · <b>${esc(app)}</b>`:''} · ${VISN[s.visibility]||''}</span><span>답장 ${s.replies_count||0} · 인용 ${s.quotes_count||0} · 부스트 ${s.reblogs_count||0} · 좋아요 ${s.favourites_count||0}</span></div>`;
+  return app?`<div class="via">${esc(app)}</div>`:'';
+}
 
 function statusInner(it,s0,ctx,c){
   const s=s0.reblog||s0,p=s.account;
-  if(s0.reblog&&!ctx)ctx=`<span class="boost">${ic('boost',14)}</span><span><b>${dn(s0.account)}</b>님이 부스트</span>`;
+  if(s0.reblog&&!ctx)ctx=`<span class="boost">${ic('boost',14)}</span><span><b data-pid="${esc(s0.account.id)}">${dn(s0.account)}</b>님이 부스트</span>`;
   const v=VIS[s.visibility];
   const body=`<div class="ct">${content(s)}</div>${pollHTML(s)}${mediaHTML(it,s)}${cardHTML(s)}`;
   const main=s.spoiler_text?`<div class="cw"><span>${emojify(esc(s.spoiler_text),s.emojis)}</span><button class="cwb" data-act="cw">${it.open?'접기':'펼치기'}</button></div>${it.open?body:''}`:body;
   const noBoost=s.visibility==='private'||s.visibility==='direct';
-  return`${ctx?`<div class="ctx">${ctx}</div>`:''}<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img class="av" src="${esc(p.avatar)}" alt="" loading="lazy"></a>
-<div class="sb"><div class="meta"><span class="nm">${dn(p)}</span><span class="ac">@${esc(p.acct)}</span>${v?`<span class="vis" title="${v[1]}">${ic(v[0],13)}</span>`:''}${whoBadge(it,c)}<a class="tm" href="${esc(s.url||s.uri)}" target="_blank" rel="noopener noreferrer" data-t="${esc(s.created_at)}">${rel(s.created_at)}</a></div>
-${s.in_reply_to_id?'<div class="rep">↳ 답글</div>':''}${main}
+  return`${ctx?`<div class="ctx">${ctx}</div>`:''}<button class="avb" data-pid="${esc(p.id)}" title="프로필 보기"><img class="av" src="${esc(p.avatar)}" alt="" loading="lazy"></button>
+<div class="sb"><div class="meta"><span class="nm" data-pid="${esc(p.id)}">${dn(p)}</span><span class="ac" data-pid="${esc(p.id)}">@${esc(p.acct)}</span>${v?`<span class="vis" title="${v[1]}">${ic(v[0],13)}</span>`:''}${whoBadge(it,c)}<a class="tm" href="${esc(s.url||s.uri)}" target="_blank" rel="noopener noreferrer" data-t="${esc(s.created_at)}" title="${esc(fullDate(s.created_at))}">${rel(s.created_at)}</a></div>
+${s.in_reply_to_id?'<div class="rep">↳ 답글</div>':''}${main}${metaLine(it,s)}
 <div class="acts"><button class="a" data-act="reply" title="답글">${ic('reply',17)}<span>${s.replies_count||''}</span></button><button class="a boost${s.reblogged?' on':''}" data-act="boost" title="부스트"${noBoost?' disabled':''}>${ic('boost',17)}<span>${s.reblogs_count||''}</span></button><button class="a fav${s.favourited?' on':''}" data-act="fav" title="좋아요">${ic('star',17)}<span>${s.favourites_count||''}</span></button><button class="a bm${s.bookmarked?' on':''}" data-act="bm" title="북마크">${ic('bookmark',17)}</button>${c?.type==='unreplied'?`<button class="a done" data-act="done" title="답장 안 해도 됨 (목록에서 빼기)">${ic('check',17)}</button>`:''}<button class="a" data-act="more" title="더보기">${ic('more',17)}</button></div></div>`;
 }
 const NL={favourite:['star','좋아합니다','fav'],reblog:['boost','부스트했습니다','boost'],follow:['person','팔로우했습니다','fol'],follow_request:['person','팔로우를 요청했습니다','fol'],poll:['bell','참여한 투표가 끝났습니다',''],status:['bell','새 글을 올렸습니다',''],update:['pen','글을 수정했습니다',''],'admin.sign_up':['person','가입했습니다',''],'admin.report':['bell','신고를 접수했습니다','']};
@@ -456,11 +504,11 @@ function notifInner(it,c){
   const n=it.d;
   if(n.type==='mention'&&n.status)return statusInner(it,n.status,'',c);
   const [icn,txt,cls]=NL[n.type]||['bell',n.type,''];
-  const ctx=`<span class="${cls}">${ic(icn,14)}</span><span><b>${dn(n.account)}</b>님이 ${txt}</span>`;
+  const ctx=`<span class="${cls}">${ic(icn,14)}</span><span><b data-pid="${esc(n.account.id)}">${dn(n.account)}</b>님이 ${txt}</span>`;
   if(n.status)return statusInner(it,n.status,ctx,c);
   const p=n.account;
-  return`<div class="ctx">${ctx}</div><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img class="av" src="${esc(p.avatar)}" alt="" loading="lazy"></a>
-<div class="sb"><div class="meta"><span class="nm">${dn(p)}</span><span class="ac">@${esc(p.acct)}</span>${whoBadge(it,c)}<span class="tm" data-t="${esc(n.created_at)}">${rel(n.created_at)}</span></div>
+  return`<div class="ctx">${ctx}</div><button class="avb" data-pid="${esc(p.id)}" title="프로필 보기"><img class="av" src="${esc(p.avatar)}" alt="" loading="lazy"></button>
+<div class="sb"><div class="meta"><span class="nm" data-pid="${esc(p.id)}">${dn(p)}</span><span class="ac">@${esc(p.acct)}</span>${whoBadge(it,c)}<span class="tm" data-t="${esc(n.created_at)}">${rel(n.created_at)}</span></div>
 <div class="note">${p._h??(p._h=emojify(clean(p.note),p.emojis))}</div>${n.type==='follow_request'?'<div class="fr"><button class="btn" data-act="fr-ok">수락</button><button class="btn ghost" data-act="fr-no">거절</button></div>':''}</div>`;
 }
 function convInner(it,c){
@@ -507,7 +555,7 @@ function colEl(c){
   const r=ensureR(c);
   const accs=colAccs(c),a=accs[0];
   const color=c.acc==='*'?'#d9d3ea':a?.color||'#888';
-  const av=c.acc==='*'?`<span class="stack">${accs.slice(0,4).map(x=>`<img src="${esc(x.me.avatar)}" alt="">`).join('')}</span>`:a?`<img class="cav" src="${esc(a.me.avatar)}" alt="">`:'';
+  const av=c.acc==='*'?`<span class="stack">${accs.slice(0,4).map(x=>`<img src="${esc(x.me.avatar)}" alt="">`).join('')}</span>`:a?`<img class="cav" src="${esc(a.me.avatar)}" alt="" data-pid="${esc(a.me.id)}" data-acc="${a.id}" title="내 프로필">`:'';
   const sub=c.acc==='*'?`모든 계정 (${accs.length})`:a?handle(a):'계정 없음';
   if(!r.el){
     r.el=document.createElement('section');r.el.className='col';r.el.dataset.c=c.id;
@@ -830,11 +878,18 @@ function itemAction(it,act,btn,cid){
 }
 
 /* ---------- 스레드 ---------- */
-async function thread(it){
+// 모달 안에서 스레드 → 프로필 → 팔로워 → 프로필… 로 이동하고 '뒤로'로 돌아오기
+const VIEW=[];
+function pushView(fn){VIEW.push(fn);fn()}
+function backView(){VIEW.pop();const f=VIEW[VIEW.length-1];if(f)f();else closeModal()}
+const backBtn=()=>VIEW.length>1?`<button class="ib" data-back title="뒤로">${ic('back',20)}</button>`:'';
+const mhead=(title,a)=>`<div class="mh">${backBtn()}<div class="t"><b>${title}</b><small>${esc(handle(a))} 계정으로 보는 중</small></div><button class="ib" data-close title="닫기">${ic('x',20)}</button></div>`;
+function thread(it){pushView(()=>threadView(it))}
+async function threadView(it){
   const a=accById(it.acc);const s0=statusOf(it);if(!a||!s0)return;
   const t=s0.reblog||s0;
   if(it.cv&&it.d.unread){it.d.unread=false;refreshK(it.k);api(a,`/api/v1/conversations/${it.d.id}/read`,{method:'POST'}).catch(()=>{})}
-  const box=modal(`<div class="mh"><div class="t"><b>스레드</b><small>${esc(handle(a))} 계정으로 보는 중</small></div><button class="ib" data-close title="닫기">${ic('x',20)}</button></div><div data-c="modal"><div class="foot">불러오는 중…</div></div>`,'wide');
+  const box=modal(`${mhead('스레드',a)}<div data-c="modal"><div class="foot">불러오는 중…</div></div>`,'wide');
   const r=R.modal={cfg:{acc:a.id,type:'thread'},items:[],map:new Map(),next:{}};
   try{
     const cx=await api(a,`/api/v1/statuses/${t.id}/context`);
@@ -850,10 +905,92 @@ async function thread(it){
 /* ---------- 모달·메뉴·토스트 ---------- */
 function modal(html,cls=''){
   const m=$('#modal'),b=m.querySelector('.box');
-  b.className='box '+cls;b.innerHTML=html;m.hidden=false;
+  b.className='box '+cls;b.innerHTML=html;b.onscroll=null;b._pl=null;b.scrollTop=0;m.hidden=false;
   return b;
 }
-function closeModal(){$('#modal').hidden=true;$('#modal .box').innerHTML='';delete R.modal}
+function closeModal(){$('#modal').hidden=true;$('#modal .box').innerHTML='';delete R.modal;VIEW.length=0}
+
+/* ---------- 프로필 ---------- */
+const num=n=>(+n||0).toLocaleString('ko-KR');
+const fullAcct=(p,a)=>p.acct.includes('@')?p.acct:p.acct+'@'+a.host;
+function lastAct(d){
+  if(!d)return'활동 없음';
+  // last_status_at은 UTC 기준 날짜라 UTC 오늘과 비교
+  const[y,m,dd]=d.slice(0,10).split('-').map(Number),n=new Date();
+  const days=Math.round((Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())-Date.UTC(y,m-1,dd))/864e5);
+  const s=days<=0?'오늘':days<30?days+'일 전':days<365?Math.floor(days/30)+'개월 전':Math.floor(days/365)+'년 전';
+  return`<b>${s}</b> 최근 활동`;
+}
+function accRow(p,a){
+  return`<div class="ar" data-pid="${esc(p.id)}" tabindex="0"><img class="av" src="${esc(p.avatar)}" alt="" loading="lazy"><div class="arb"><div class="arn"><b>${dn(p)}</b>${p.locked?`<span class="lk" title="승인제 계정">${ic('lock',14)}</span>`:''}${p.bot?'<em class="tag">봇</em>':''}</div><small>@${esc(fullAcct(p,a))}</small><div class="ars"><span><b>${num(p.followers_count)}</b> 팔로워</span><span><b>${num(p.statuses_count)}</b> 게시물</span><span>${lastAct(p.last_status_at)}</span></div></div></div>`;
+}
+function openProfile(accId,pid){const a=accById(accId);if(a&&pid)pushView(()=>profileView(a,pid,'posts'))}
+const PTABS=[['posts','글'],['all','글과 답글'],['media','미디어'],['following','팔로잉'],['followers','팔로워']];
+async function profileView(a,pid,tab){
+  const box=modal(`${mhead('프로필',a)}<div class="pf"><div class="foot">불러오는 중…</div></div>`,'wide');
+  const mine=pid===a.me.id;
+  let p,rl=null;
+  try{
+    [p,rl]=await Promise.all([api(a,'/api/v1/accounts/'+encodeURIComponent(pid)),mine?null:api(a,'/api/v1/accounts/relationships?id[]='+encodeURIComponent(pid)).then(x=>x[0]).catch(()=>null)]);
+  }catch(e){const f=box.querySelector('.foot');if(f)f.textContent='프로필을 불러오지 못했습니다: '+e.message;return}
+  if(!box.isConnected||!box.querySelector('.pf'))return;
+  const fbtn=()=>mine?`<a class="btn ghost" href="${esc(a.base)}/settings/profile" target="_blank" rel="noopener">프로필 편집 ↗</a>`:rl?`<button class="btn${rl.following||rl.requested?' ghost':''}" id="pfFollow">${rl.following?'팔로잉':rl.requested?'요청함':'팔로우'}</button>`:'';
+  const fields=(p.fields||[]).map(f=>`<div class="pff${f.verified_at?' ok':''}"><dt>${emojify(esc(f.name),p.emojis)}</dt><dd>${emojify(clean(f.value),p.emojis)}${f.verified_at?' '+ic('check',14):''}</dd></div>`).join('');
+  const joined=p.created_at?new Date(p.created_at).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'}):'';
+  box.querySelector('.pf').outerHTML=`<div class="pf">
+<div class="pfh">${p.header?`<img src="${esc(p.header)}" alt="" onerror="this.remove()">`:''}</div>
+<div class="pfb"><div class="pftop"><img class="pfa" src="${esc(p.avatar)}" alt=""><div class="pfbtn">${fbtn()}<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a></div></div>
+<h3>${dn(p)}${p.locked?`<span class="lk" title="승인제 계정">${ic('lock',16)}</span>`:''}${p.bot?'<em class="tag">봇</em>':''}</h3>
+<small class="pfacct">@${esc(fullAcct(p,a))}</small>${rl?.followed_by?'<em class="tag">나를 팔로우합니다</em>':''}${mine?'<em class="tag">내 계정</em>':''}
+<div class="pfn ct">${emojify(clean(p.note),p.emojis)}</div>
+${fields?`<dl class="pfd">${fields}</dl>`:''}
+<div class="pfs"><span><b>${num(p.statuses_count)}</b> 게시물</span><span><b>${num(p.following_count)}</b> 팔로잉</span><span><b>${num(p.followers_count)}</b> 팔로워</span><span>${lastAct(p.last_status_at)}</span>${joined?`<span>${esc(joined)} 가입</span>`:''}</div></div>
+<div class="ptabs">${PTABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="on"':''}>${l}</button>`).join('')}</div>
+<div class="pl" data-c="modal" data-acc="${a.id}"></div><div class="foot" id="pfFoot"></div></div>`;
+  const fb=box.querySelector('#pfFollow');
+  if(fb)fb.onclick=async()=>{
+    const on=rl.following||rl.requested;
+    if(on&&!confirm(`@${fullAcct(p,a)} 님을 언팔로우할까요?`))return;
+    fb.disabled=true;
+    try{rl=await api(a,`/api/v1/accounts/${p.id}/${on?'unfollow':'follow'}`,{method:'POST'});fb.outerHTML=fbtn();box.querySelector('#pfFollow')&&(box.querySelector('#pfFollow').onclick=fb.onclick)}
+    catch(e){fb.disabled=false;toast('실패: '+e.message)}
+  };
+  box.querySelector('.ptabs').onclick=e=>{
+    const b=e.target.closest('[data-tab]');if(!b)return;
+    box.querySelectorAll('.ptabs button').forEach(x=>x.classList.toggle('on',x===b));
+    VIEW[VIEW.length-1]=()=>profileView(a,pid,b.dataset.tab);
+    plist(box,a,p,b.dataset.tab);
+  };
+  plist(box,a,p,tab);
+}
+async function plist(box,a,p,tab){
+  const host=box.querySelector('.pl'),ft=box.querySelector('#pfFoot');
+  const isAcc=tab==='following'||tab==='followers';
+  const base=`${a.base}/api/v1/accounts/${encodeURIComponent(p.id)}/`;
+  const st={next:isAcc?`${base}${tab}?limit=40`:`${base}statuses?limit=20${tab==='posts'?'&exclude_replies=true':''}${tab==='media'?'&only_media=true':''}`,busy:false,tab};
+  box._pl=st;host.innerHTML='';
+  const r=R.modal={cfg:{acc:a.id,type:'profile'},items:[],map:new Map(),next:{}};
+  const add=(list,pinned)=>{
+    if(isAcc){host.insertAdjacentHTML('beforeend',list.map(x=>accRow(x,a)).join(''));return}
+    const its=list.filter(x=>!r.map.has(a.id+':'+x.id)).map(x=>({k:a.id+':'+x.id,acc:a.id,n:false,d:x,t:0,pin:pinned}));
+    its.forEach(i=>{r.items.push(i);r.map.set(i.k,i)});
+    host.insertAdjacentHTML('beforeend',its.map(i=>(i.pin?'<div class="pin">고정된 글</div>':'')+itemHTML(i,null)).join(''));
+  };
+  const more=async()=>{
+    if(st.busy||!st.next||box._pl!==st)return;
+    st.busy=true;ft.textContent='불러오는 중…';
+    try{
+      const{data,next}=await page(a,st.next);
+      if(box._pl!==st)return;
+      add(data,false);st.next=data.length?next:null;
+      ft.textContent=st.next?'':(host.children.length?'더 이상 없습니다':isAcc?'목록이 비어 있거나 공개되지 않았습니다':'글이 없습니다');
+    }catch(e){ft.textContent='불러오지 못했습니다: '+e.message+(e.message.includes('403')?' (비공개 목록일 수 있습니다)':'')}
+    finally{st.busy=false}
+  };
+  if(tab==='posts'){try{const pins=await api(a,`${base}statuses?pinned=true`);if(box._pl===st)add(pins,true)}catch{}}
+  await more();
+  box.onscroll=()=>{if(box.scrollTop+box.clientHeight>box.scrollHeight-500)more()};
+}
 function lightbox(list,i){
   const show=()=>{
     const x=list[i];
@@ -1268,7 +1405,12 @@ addEventListener('focus',()=>{if(S.sync&&G.token&&Date.now()-G.last>30000)syncNo
 document.addEventListener('click',e=>{
   const t=e.target;
   if(!$('#menu').hidden&&!t.closest('#menu')&&!t.closest('[data-act=more],[data-cact=menu]'))$('#menu').hidden=true;
-  if(t===$('#modal')||t.closest('[data-close]'))return closeModal();
+  if(t===$('#modal')||t.closest('[data-close]')){
+    // 사진 보기 창을 닫을 때는 보던 프로필·스레드로 돌아가기
+    if($('#modal .box').classList.contains('lb')&&VIEW.length)return VIEW[VIEW.length-1]();
+    return closeModal();
+  }
+  if(t.closest('[data-back]'))return backView();
   const id=t.closest('button')?.id;
   if(id==='bCompose')return $('#compose').hidden?openCompose():closeCompose();
   if(id==='bAdd'||id==='wCol')return addColumnModal();
@@ -1286,7 +1428,21 @@ document.addEventListener('click',e=>{
   const cf=t.closest('[data-cf]');
   if(cf){const f=C.files.splice(+cf.dataset.cf,1)[0];f?._u&&URL.revokeObjectURL(f._u);return renderCompose()}
   const ra=t.closest('[data-ra]');
-  if(ra){const c=S.columns.find(c=>c.acc===ra.dataset.ra);const el=c&&R[c.id]?.el;if(el){el.scrollIntoView({behavior:'smooth',inline:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
+  if(ra){const a=accById(ra.dataset.ra);if(a)openProfile(a.id,a.me.id);return}
+  const pe=t.closest('[data-pid]');
+  if(pe){
+    let acc;const pst=pe.closest('.st');
+    if(pst){const ph=pst.closest('[data-c]');acc=R[ph?.dataset.c]?.map.get(pst.dataset.k)?.acc}
+    acc=acc||pe.closest('[data-acc]')?.dataset.acc;
+    if(acc){e.preventDefault();return openProfile(acc,pe.dataset.pid)}
+  }
+  const men=t.closest('.st .ct a.mention');
+  if(men){
+    const mst=men.closest('.st'),mh=mst.closest('[data-c]'),mit=R[mh?.dataset.c]?.map.get(mst.dataset.k);
+    const ms0=mit&&statusOf(mit),ms=ms0&&(ms0.reblog||ms0);
+    const m=ms?.mentions?.find(x=>x.url===men.href);
+    if(m){e.preventDefault();return openProfile(mit.acc,m.id)}
+  }
   const cact=t.closest('[data-cact]');
   if(cact){const col=cact.closest('[data-c]');if(col)colAction(col.dataset.c,cact.dataset.cact,cact);return}
   const art=t.closest('.st');if(!art)return;
@@ -1313,6 +1469,7 @@ document.addEventListener('keydown',e=>{
     if(!$('#modal').hidden)return closeModal();
     if(!$('#compose').hidden)return closeCompose();
   }
+  if(e.key==='Enter'&&e.target.matches?.('.ar')){e.preventDefault();return e.target.click()}
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='cText'){e.preventDefault();return post()}
   if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='n'||e.key==='ㅜ')&&$('#modal').hidden){e.preventDefault();openCompose()}
 });
