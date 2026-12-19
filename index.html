@@ -69,7 +69,10 @@ a{color:inherit;text-decoration:none}
 .hint{color:var(--dim);font-size:12.5px;margin:0}
 
 #deck{flex:1;display:flex;gap:14px;padding:14px;overflow-x:auto;overflow-y:hidden}
-.col{width:var(--w,340px);flex:none;background:var(--col);border-radius:20px;border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.col{width:var(--w,340px);flex:none;background:var(--col);border-radius:20px;border:1px solid var(--line);display:flex;flex-direction:column;position:relative;box-shadow:var(--shadow)}
+.rz{position:absolute;top:12px;bottom:12px;right:-11px;width:8px;border-radius:99px;cursor:col-resize;z-index:4;touch-action:none}
+.rz:hover,.rz.on{background:color-mix(in srgb,var(--acc) 55%,transparent)}
+body.resizing{cursor:col-resize;user-select:none}
 .col.flash{animation:fl .9s}
 .col.dragging{opacity:.45}
 .col.drop-l{box-shadow:-4px 0 0 var(--acc),var(--shadow)}
@@ -84,7 +87,7 @@ a{color:inherit;text-decoration:none}
 .ord li b{font-weight:600}
 .ord .ib{font-size:16px;font-weight:700}
 @keyframes fl{30%{box-shadow:0 0 0 4px var(--c),var(--shadow)}}
-.ch{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;flex:none;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 17%,var(--col)),color-mix(in srgb,var(--c) 6%,var(--col)));border-bottom:1px solid var(--line)}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;flex:none;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 17%,var(--col)),color-mix(in srgb,var(--c) 6%,var(--col)));border-bottom:1px solid var(--line);border-radius:19px 19px 0 0}
 .ch .cav{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--col)}
 .stack{display:flex;flex:none}
 .stack img{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--col);margin-left:-8px}
@@ -97,7 +100,7 @@ a{color:inherit;text-decoration:none}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.body{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.body{flex:1;overflow-y:auto;overscroll-behavior:contain;border-radius:0 0 19px 19px}
 .newpill{position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:3;background:var(--accbg);color:var(--accink);font-size:13px;font-weight:650;padding:7px 16px;border-radius:99px;box-shadow:0 6px 18px #5a4f8a2a}
 .foot{padding:22px 18px;text-align:center;color:var(--dim);font-size:13px}
 .foot button{color:var(--acc);font-weight:650}
@@ -227,7 +230,8 @@ input[type=range]{accent-color:var(--acc)}
  #rail{width:58px}
  .rb,.rbA,.rav{width:40px;height:40px}
  #deck{scroll-snap-type:x mandatory;padding:8px;gap:8px}
- .col{width:calc(100vw - 74px);scroll-snap-align:start;border-radius:16px}
+ .col{width:calc(100vw - 74px)!important;scroll-snap-align:start;border-radius:16px}
+ .rz{display:none}
  #compose{position:fixed;inset:0 0 0 58px;z-index:20;width:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -496,7 +500,7 @@ function colEl(c){
   const sub=c.acc==='*'?`모든 계정 (${accs.length})`:a?handle(a):'계정 없음';
   if(!r.el){
     r.el=document.createElement('section');r.el.className='col';r.el.dataset.c=c.id;
-    r.el.innerHTML=`<header class="ch"></header><button class="newpill" data-cact="top" hidden></button><div class="body"><div class="list"></div><div class="foot"></div></div>`;
+    r.el.innerHTML=`<header class="ch"></header><div class="rz" title="끌어서 너비 조절 · 두 번 누르면 기본 너비"></div><button class="newpill" data-cact="top" hidden></button><div class="body"><div class="list"></div><div class="foot"></div></div>`;
     r.body=r.el.querySelector('.body');r.list=r.el.querySelector('.list');
     const hd=r.el.querySelector('.ch');hd.draggable=true;hd.title='끌어서 컬럼 순서 바꾸기';
     r.body.addEventListener('scroll',()=>{
@@ -505,6 +509,7 @@ function colEl(c){
     },{passive:true});
   }
   r.el.style.setProperty('--c',color);
+  if(c.w)r.el.style.setProperty('--w',c.w+'px');else r.el.style.removeProperty('--w');
   r.el.querySelector('.ch').innerHTML=`${av}<div class="t"><b>${esc(colTitle(c))}</b><small>${esc(sub)}</small></div><button class="ib" data-cact="refresh" title="새로고침">${ic('refresh',18)}</button><button class="ib" data-cact="menu" title="컬럼 메뉴">${ic('more',18)}</button>`;
   return r.el;
 }
@@ -564,7 +569,7 @@ async function load(c,mode){
     }
     let{data,next}=await page(a,url);
     if(mode!=='newer')r.next[a.id]=data.length?next:null;
-    if(c.type==='unreplied')data=await unreplied(a,data);
+    if(c.type==='unreplied'){if(mode==='init')delete RP[a.id];data=await unreplied(a,data)}
     return data.map(d=>wrap(c,a,d)).filter(Boolean);
   }));
   r.loading=false;btn?.classList.remove('spin');
@@ -590,6 +595,7 @@ const doneSet=a=>new Set(S.done[a.id]||[]);
 function markDone(a,sid){
   const d=S.done[a.id]||(S.done[a.id]=[]);
   if(!d.includes(sid)){d.push(sid);if(d.length>800)d.splice(0,d.length-800);save()}
+  RP[a.id]?.set.add(sid);
   for(const c of S.columns){
     if(c.type!=='unreplied'||(c.acc!==a.id&&c.acc!=='*'))continue;
     const r=R[c.id];if(!r)continue;
@@ -597,15 +603,39 @@ function markDone(a,sid){
     if(!r.items.length)foot(r,'답장할 멘션이 없습니다 ✓');
   }
 }
+// 내가 쓴 글을 거꾸로 훑어서 '내가 답장한 글 id'를 모은다.
+// (replies_count는 공개·조용한 공개 답장만 세기 때문에 믿을 수 없음)
+const RP={};
+async function myReplies(a,since){
+  const m=RP[a.id]||(RP[a.id]={set:new Set(),next:`${a.base}/api/v1/accounts/${a.me.id}/statuses?exclude_reblogs=true&limit=40`,oldest:Infinity,q:Promise.resolve()});
+  // 같은 계정의 여러 컬럼이 동시에 불러도 한 줄로 처리
+  m.q=m.q.then(async()=>{
+    for(let p=0;m.next&&m.oldest>since&&p<10;p++){
+      const{data,next}=await page(a,m.next);
+      for(const s of data){if(s.in_reply_to_id)m.set.add(s.in_reply_to_id);m.oldest=Math.min(m.oldest,Date.parse(s.created_at)||m.oldest)}
+      m.next=data.length?next:null;m.ok=true;
+    }
+  }).catch(()=>{});
+  await m.q;
+  return m;
+}
 async function unreplied(a,list){
   const done=doneSet(a);
   const cand=list.filter(n=>n.status&&!done.has(n.status.id)&&n.status.account.id!==a.me.id);
   const keep=new Set();
+  if(!cand.length)return[];
+  const since=Math.min(...cand.map(n=>Date.parse(n.status.created_at)||0));
+  let mine=null;try{mine=await myReplies(a,since)}catch{}
+  const left=[];
+  for(const n of cand){
+    if(mine?.set.has(n.status.id)){(S.done[a.id]||(S.done[a.id]=[])).push(n.status.id);continue}
+    // 내 글 목록이 이 멘션 시점까지 닿았으면 그걸로 확정, 아니면 스레드로 확인
+    if(mine&&(mine.oldest<=Date.parse(n.status.created_at)||(!mine.next&&mine.ok)))keep.add(n);else left.push(n);
+  }
   let i=0;
   const work=async()=>{
-    while(i<cand.length){
-      const n=cand[i++];
-      if(n.status.replies_count===0){keep.add(n);continue}
+    while(i<left.length){
+      const n=left[i++];
       try{
         const cx=await api(a,`/api/v1/statuses/${n.status.id}/context`);
         if(cx.descendants.some(x=>x.account.id===a.me.id&&x.in_reply_to_id===n.status.id)){
@@ -1004,6 +1034,29 @@ function moveColTo(id,targetId,after){
   let to=S.columns.findIndex(x=>x.id===targetId);if(to<0)return S.columns.splice(from,0,c);
   S.columns.splice(to+(after?1:0),0,c);save();renderDeck();
 }
+/* 컬럼 오른쪽 가장자리를 끌어서 너비 조절 */
+{
+  const deck=$('#deck');
+  deck.addEventListener('pointerdown',e=>{
+    const h=e.target.closest('.rz');if(!h||e.button!==0)return;
+    e.preventDefault();
+    const el=h.closest('.col'),c=S.columns.find(x=>x.id===el.dataset.c);if(!c)return;
+    const x0=e.clientX,w0=el.getBoundingClientRect().width;let w=w0;
+    h.setPointerCapture(e.pointerId);h.classList.add('on');document.body.classList.add('resizing');
+    const move=ev=>{w=Math.round(Math.max(260,Math.min(760,w0+ev.clientX-x0)));el.style.setProperty('--w',w+'px')};
+    const up=()=>{
+      h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+      h.classList.remove('on');document.body.classList.remove('resizing');
+      if(Math.abs(w-w0)>1){c.w=w;save()}
+    };
+    h.addEventListener('pointermove',move);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+  });
+  deck.addEventListener('dblclick',e=>{
+    const h=e.target.closest('.rz');if(!h)return;
+    const el=h.closest('.col'),c=S.columns.find(x=>x.id===el.dataset.c);if(!c)return;
+    delete c.w;save();el.style.removeProperty('--w');toast('기본 너비로 되돌렸습니다');
+  });
+}
 /* 컬럼 머리를 끌어서 순서 바꾸기 */
 {
   let drag=null;const deck=$('#deck');
@@ -1035,7 +1088,7 @@ function settingsModal(){
   const b=modal(`<h2>설정</h2>
 <div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sAdd">+ 계정 추가</button></div></div>
-<div class="sec"><h3>컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
+<div class="sec"><h3>기본 컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
 <div class="sec"><h3>다른 PC로 옮기기</h3><p>설정(계정 토큰 포함)은 이 브라우저에만 저장됩니다. 다른 PC에서는 아래 코드를 복사해 <b>가져오기</b>에 붙여넣으세요. 코드에는 토큰이 들어 있으니 남에게 보이지 마세요.</p>
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sExp">설정 코드 복사</button></div>
 <textarea class="code" id="sImp" placeholder="여기에 다른 PC의 설정 코드를 붙여넣기" spellcheck="false"></textarea>
