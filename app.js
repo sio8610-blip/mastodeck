@@ -826,7 +826,7 @@ const C={sel:new Set(),reply:null,files:[],cw:false};
 function visRank(v){return['public','unlisted','private','direct'].indexOf(v)}
 function openCompose(o={}){
   if(!S.accounts.length)return addAccountModal();
-  $('#compose').hidden=false;
+  $('#compose').hidden=false;fitCompose();
   if(o.reply){
     C.reply=o.reply;C.rexp=false;C.sel=new Set([o.reply.acc]);
     const s=o.reply.status,me=accById(o.reply.acc).me;
@@ -840,8 +840,21 @@ function openCompose(o={}){
   renderCompose();
   const t=$('#cText');t.focus();t.setSelectionRange(t.value.length,t.value.length);
 }
-function closeCompose(){$('#compose').hidden=true}
+function closeCompose(){$('#compose').hidden=true;fitCompose()}
+// 휴대폰 키보드: iOS는 키보드가 올라와도 화면 크기를 줄이지 않고 페이지를 위로 밀어 버린다.
+// 그래서 글쓰기 화면을 '키보드 위로 실제 보이는 영역(visualViewport)'에 맞춰 위치와 높이를 직접 정한다.
+function fitCompose(){
+  const c=document.getElementById('compose'),vv=window.visualViewport;
+  if(!c)return;
+  if(!vv||c.hidden||!matchMedia('(max-width:700px)').matches){c.style.top=c.style.height=c.style.bottom='';c.classList.remove('kb');return}
+  const full=document.documentElement.clientHeight;
+  c.style.top=Math.max(0,vv.offsetTop)+'px';c.style.height=vv.height+'px';c.style.bottom='auto';
+  c.classList.toggle('kb',full-vv.height>120); // 키보드가 떠 있음
+}
+window.visualViewport?.addEventListener('resize',fitCompose);
+window.visualViewport?.addEventListener('scroll',fitCompose);
 function renderCompose(){
+  $('#compose').classList.toggle('rep',!!C.reply);
   const list=C.reply?[accById(C.reply.acc)].filter(Boolean):S.accounts;
   $('#cAccs').innerHTML=list.map(a=>`<button class="chip${C.sel.has(a.id)?' on':''}" data-ca="${a.id}" style="--c:${okColor(a.color)}" title="${esc(handle(a))}"${C.reply?' disabled':''}><img src="${esc(a.me.avatar)}" alt="">@${esc(a.me.acct)}</button>`).join('');
   const rp=$('#cReply');
