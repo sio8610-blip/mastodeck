@@ -115,6 +115,10 @@ body.resizing{cursor:col-resize;user-select:none}
 .ib:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ib.spin svg{animation:sp 1s linear infinite}
 .ver{margin-top:22px;font-size:11.5px;color:var(--dim);opacity:.7}
+.box .err:empty{display:none}
+details.manual{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+details.manual summary{cursor:pointer;color:var(--dim);font-size:13.5px;font-weight:600}
+details.manual[open] summary{margin-bottom:8px}
 .ntypes{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 6px}
 .nchk{display:flex!important;align-items:center;gap:7px;font-weight:500!important;color:var(--ink)!important;margin:0!important;font-size:14px!important;cursor:pointer}
 .nchk input{width:17px;height:17px;accent-color:var(--acc)}
@@ -367,6 +371,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,10);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KEY='mastodeck.v1';
+// 이 기기에서 로그인해 받은 토큰 (기기마다 따로라서 드라이브로 동기화하지 않음). 있으면 공용 토큰보다 먼저 쓴다.
+const DTKEY='mastodeck.dtok';
+let DT={};try{DT=JSON.parse(localStorage.getItem(DTKEY))||{}}catch{}
+const saveDT=()=>{try{localStorage.setItem(DTKEY,JSON.stringify(DT))}catch{}};
+const tok=a=>(a.id&&DT[a.id])||a.token;
 const COLORS=['#b4bcf7','#f7b8c8','#a8dfc5','#f9cf9f','#a9d4f2','#d3bdf0','#f3e19b','#c3ced8'];
 const OLDC={'#6364ff':'#b4bcf7','#e8505b':'#f7b8c8','#22a96b':'#a8dfc5','#f2a531':'#f9cf9f','#1fa2d6':'#a9d4f2','#c35bd6':'#d3bdf0','#f06a3b':'#f3e19b','#7a8a99':'#c3ced8'};
 let S=null;
@@ -411,7 +420,7 @@ const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="cu
 
 /* ---------- API ---------- */
 async function api(a,path,o={}){
-  const h={Authorization:'Bearer '+a.token};
+  const h={Authorization:'Bearer '+tok(a)};
   let body=o.form;
   if(o.json){h['Content-Type']='application/json';body=JSON.stringify(o.json)}
   if(o.idem)h['Idempotency-Key']=o.idem;
@@ -420,7 +429,7 @@ async function api(a,path,o={}){
   return r.status===204?null:r.json();
 }
 async function page(a,url){
-  const r=await fetch(url,{headers:{Authorization:'Bearer '+a.token}});
+  const r=await fetch(url,{headers:{Authorization:'Bearer '+tok(a)}});
   if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j.error)m=j.error}catch{}throw new Error(m)}
   const data=await r.json();
   const link=r.headers.get('Link');
@@ -798,7 +807,7 @@ function renderDeck(){
   const deck=$('#deck');
   deck.style.setProperty('--w',(S.width||340)+'px');
   if(!S.accounts.length){
-    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 계정마다 액세스 토큰을 하나씩 넣으면 시작됩니다.</p><div class="mb"><button class="btn" id="wAdd">첫 계정 추가</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}<p class="ver">버전 ${BUILD}</p></div>`;
+    deck.innerHTML=`<div class="welcome"><div class="logo"><i></i><i></i><i></i></div><h1>마스토덱</h1><p>여러 마스토돈 계정의 홈·알림·멘션을 컬럼으로 나란히 보는 덱입니다. 마스토돈 계정으로 로그인하면 시작됩니다. 계정은 몇 개든 추가할 수 있어요.</p><div class="mb"><button class="btn" id="wAdd">마스토돈 계정으로 로그인</button><button class="btn ghost" id="wImp">설정 코드 가져오기</button></div>${gid()?'<div class="mb"><button class="btn ghost" id="wDrive">구글 드라이브에서 불러오기</button></div><p class="wnote" id="wNote" hidden></p>':''}<p class="ver">버전 ${BUILD}</p></div>`;
     return;
   }
   deck.querySelector('.welcome')?.remove();
@@ -842,7 +851,7 @@ function connect(a){
   if(old?.ws&&old.ws.readyState<2)return syncStreams(a);
   const base=(a.stream||a.base.replace(/^http/,'ws')).replace(/\/$/,'');
   let ws;
-  try{ws=new WebSocket(`${base}/api/v1/streaming?stream=user&access_token=${encodeURIComponent(a.token)}`)}catch{return}
+  try{ws=new WebSocket(`${base}/api/v1/streaming?stream=user&access_token=${encodeURIComponent(tok(a))}`)}catch{return}
   const w=WS[a.id]={ws,subs:new Map([['user',{stream:'user'}]]),retry:old?.retry||0,was:!!old};
   ws.onopen=()=>{
     w.retry=0;dot(a);syncStreams(a);
@@ -1193,40 +1202,105 @@ function normBase(v){
   if(!/^https?:\/\//.test(v))v='https://'+v;
   try{return new URL(v).origin}catch{return''}
 }
+/* ---------- 마스토돈 로그인 (OAuth: 서버 주소 → 로그인 → 승인) ---------- */
+const SCOPES='read write follow push';
+const REDIR=()=>location.origin+location.pathname; // 로그인 후 돌아올 주소 (이 페이지)
+const OKEY='mastodeck.oauth',AKEY='mastodeck.apps';
+const b64url=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>{const u=new Uint8Array(n);crypto.getRandomValues(u);return b64url(u)};
+const apps=()=>{try{return JSON.parse(localStorage.getItem(AKEY))||{}}catch{return{}}};
+// 서버마다 '마스토덱' 앱을 한 번 등록해 두고 재사용
+async function oauthApp(base){
+  const all=apps(),k=base+'|'+REDIR();
+  if(all[k])return all[k];
+  const r=await fetch(base+'/api/v1/apps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_name:'마스토덱',redirect_uris:REDIR(),scopes:SCOPES,website:REDIR()})});
+  if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.error||m}catch{}throw new Error(m)}
+  const j=await r.json();
+  all[k]={id:j.client_id,secret:j.client_secret};localStorage.setItem(AKEY,JSON.stringify(all));
+  return all[k];
+}
+async function login(base){
+  const app=await oauthApp(base);
+  const verifier=rnd(48),state=rnd(16);
+  const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  localStorage.setItem(OKEY,JSON.stringify({base,state,verifier,t:Date.now()}));
+  const u=new URL(base+'/oauth/authorize');
+  for(const[k,v]of Object.entries({client_id:app.id,redirect_uri:REDIR(),response_type:'code',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'}))u.searchParams.set(k,v);
+  location.href=u.href;
+}
+// 로그인 화면에서 돌아왔을 때 (?code=…&state=…)
+async function finishLogin(q){
+  let p=null;try{p=JSON.parse(localStorage.getItem(OKEY))}catch{}
+  localStorage.removeItem(OKEY);
+  history.replaceState(null,'',location.pathname);
+  if(q.get('error'))return toast('로그인을 취소했습니다');
+  if(!p||p.state!==q.get('state'))return toast('로그인 정보가 맞지 않습니다. 다시 시도해 주세요.');
+  toast('로그인하는 중…');
+  try{
+    const app=await oauthApp(p.base);
+    const body=new URLSearchParams({grant_type:'authorization_code',code:q.get('code'),client_id:app.id,client_secret:app.secret,redirect_uri:REDIR(),code_verifier:p.verifier,scope:SCOPES});
+    const r=await fetch(p.base+'/oauth/token',{method:'POST',body});
+    let j={};try{j=await r.json()}catch{}
+    if(!r.ok||!j.access_token){
+      if(j.error==='invalid_client'){const all=apps();delete all[p.base+'|'+REDIR()];localStorage.setItem(AKEY,JSON.stringify(all))}
+      throw new Error(j.error_description||j.error||'HTTP '+r.status);
+    }
+    toast(await addWithToken(p.base,j.access_token,true));
+  }catch(e){toast('로그인 실패: '+e.message)}
+}
+// 토큰으로 계정 추가. device=true면 이 기기 전용 로그인(기기마다 푸시를 따로 받기 위함)
+async function addWithToken(base,token,device){
+  const tmp={base,token};
+  const me=await api(tmp,'/api/v1/accounts/verify_credentials');
+  let inst={};try{inst=await api(tmp,'/api/v2/instance')}catch{try{inst=await api(tmp,'/api/v1/instance')}catch{}}
+  const host=inst.domain||inst.uri||new URL(base).host;
+  const dup=S.accounts.find(a=>a.base===base&&a.me.id===me.id);
+  if(dup){ // 이미 있는 계정
+    if(device){DT[dup.id]=token;saveDT()}else{dup.token=token;save()}
+    disconnect(dup.id);connect(dup);if(typeof writeAccMap==='function')writeAccMap();
+    if(typeof PST!=='undefined')delete PST[dup.id];
+    return device?handle(dup)+' 계정에 이 기기로 로그인했습니다':handle(dup)+' 계정의 토큰을 새것으로 바꿨습니다';
+  }
+  const a={id:uid(),base,host,token,
+    me:{id:me.id,acct:me.acct,username:me.username,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis},
+    color:COLORS[S.accounts.length%COLORS.length],
+    stream:inst.configuration?.urls?.streaming||inst.urls?.streaming_api||'',
+    max:inst.configuration?.statuses?.max_characters||inst.max_toot_chars||500};
+  S.accounts.push(a);
+  if(device){DT[a.id]=token;saveDT()}
+  S.columns.push({id:uid(),acc:a.id,type:'home'},{id:uid(),acc:a.id,type:'unreplied'});
+  save();renderRail();renderDeck();connect(a);
+  return handle(a)+' 계정을 추가했습니다';
+}
+const netMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'서버에 연결하지 못했습니다. 주소를 확인하세요.':'실패: '+(e.message==='The access token is invalid'?'토큰이 올바르지 않습니다':e.message);
 function addAccountModal(){
   const b=modal(`<h2>계정 추가</h2>
-<label>인스턴스 주소<input class="field" id="mBase" placeholder="mastodon.social" autocomplete="off" inputmode="url"></label>
-<ol><li>아래 버튼으로 그 인스턴스의 <b>새 애플리케이션</b> 페이지를 엽니다 (로그인 필요).</li><li>이름은 아무거나(예: 마스토덱). 권한은 <b>read</b>, <b>write</b>, <b>push</b>(알림용)를 체크합니다. 제출.</li><li>만들어진 앱을 눌러 <b>액세스 토큰</b>을 복사해 아래에 붙여넣습니다.</li></ol>
-<div class="mb" style="justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="mOpen">토큰 발급 페이지 열기 ↗</button></div>
-<label>액세스 토큰<input class="field" id="mTok" type="password" autocomplete="off" spellcheck="false"></label>
+<p class="lead">마스토돈 서버 주소를 넣고 로그인하세요. 마스토돈 로그인 화면에서 <b>승인</b>을 누르면 이곳으로 돌아옵니다. 비밀번호는 마스토덱에 전달되지 않습니다.</p>
+<label>서버 주소<input class="field" id="mBase" placeholder="예: mastodon.social" autocomplete="off" inputmode="url" autocapitalize="off"></label>
 <p class="err" id="mErr"></p>
-<div class="mb"><button class="btn ghost" data-close>취소</button><button class="btn" id="mOk">추가</button></div>`);
-  b.querySelector('#mBase').focus();
-  b.querySelector('#mOpen').onclick=()=>{const base=normBase($('#mBase').value);if(!base)return $('#mErr').textContent='인스턴스 주소를 먼저 입력하세요';window.open(base+'/settings/applications/new','_blank','noopener')};
+<div class="mb"><button class="btn ghost" data-close>취소</button><button class="btn" id="mLogin">로그인</button></div>
+<details class="manual"><summary>토큰을 직접 넣기 (고급)</summary>
+<ol><li>아래 버튼으로 그 서버의 <b>새 애플리케이션</b> 페이지를 엽니다.</li><li>이름은 아무거나. 권한은 <b>read</b>, <b>write</b>, <b>follow</b>, <b>push</b>를 체크하고 제출합니다.</li><li>만들어진 앱의 <b>액세스 토큰</b>을 복사해 아래에 붙여넣습니다.</li></ol>
+<div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="mOpen">토큰 발급 페이지 열기 ↗</button></div>
+<label>액세스 토큰<input class="field" id="mTok" type="password" autocomplete="off" spellcheck="false"></label>
+<div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="mOk">토큰으로 추가</button></div></details>`);
+  const err=b.querySelector('#mErr'),inp=b.querySelector('#mBase');
+  inp.focus();
+  const base=()=>{const v=normBase(inp.value);if(!v)err.textContent='서버 주소를 먼저 넣어 주세요';return v};
+  const doLogin=async()=>{
+    const v=base();if(!v)return;
+    const btn=b.querySelector('#mLogin');btn.disabled=true;err.textContent='로그인 화면으로 이동하는 중…';
+    try{await login(v)}catch(e){err.textContent=netMsg(e);btn.disabled=false}
+  };
+  b.querySelector('#mLogin').onclick=doLogin;
+  inp.onkeydown=e=>{if(e.key==='Enter')doLogin()};
+  b.querySelector('#mOpen').onclick=()=>{const v=base();if(v)window.open(v+'/settings/applications/new','_blank','noopener')};
   const go=async()=>{
-    const base=normBase($('#mBase').value),token=$('#mTok').value.trim(),err=$('#mErr'),ok=$('#mOk');
-    if(!base||!token)return err.textContent='주소와 토큰을 모두 넣어 주세요';
+    const v=base(),token=b.querySelector('#mTok').value.trim(),ok=b.querySelector('#mOk');
+    if(!v)return;if(!token)return err.textContent='토큰을 넣어 주세요';
     ok.disabled=true;err.textContent='확인 중…';
-    try{
-      const tmp={base,token};
-      const me=await api(tmp,'/api/v1/accounts/verify_credentials');
-      let inst={};try{inst=await api(tmp,'/api/v2/instance')}catch{try{inst=await api(tmp,'/api/v1/instance')}catch{}}
-      const host=inst.domain||inst.uri||new URL(base).host;
-      const dup=S.accounts.find(a=>a.base===base&&a.me.id===me.id);
-      if(dup){ // 이미 있는 계정이면 토큰만 새것으로 바꾼다
-        dup.token=token;save();closeModal();disconnect(dup.id);connect(dup);if(typeof writeAccMap==='function')writeAccMap();
-        return toast(handle(dup)+' 계정의 토큰을 새것으로 바꿨습니다');
-      }
-      const a={id:uid(),base,host,token,
-        me:{id:me.id,acct:me.acct,username:me.username,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis},
-        color:COLORS[S.accounts.length%COLORS.length],
-        stream:inst.configuration?.urls?.streaming||inst.urls?.streaming_api||'',
-        max:inst.configuration?.statuses?.max_characters||inst.max_toot_chars||500};
-      S.accounts.push(a);
-      S.columns.push({id:uid(),acc:a.id,type:'home'},{id:uid(),acc:a.id,type:'unreplied'});
-      save();closeModal();renderRail();renderDeck();connect(a);
-      toast(handle(a)+' 계정을 추가했습니다');
-    }catch(e){err.textContent=/Failed to fetch|NetworkError/i.test(e.message)?'서버에 연결하지 못했습니다. 주소를 확인하세요.':'실패: '+(e.message==='The access token is invalid'?'토큰이 올바르지 않습니다':e.message);ok.disabled=false}
+    try{const msg=await addWithToken(v,token,false);closeModal();toast(msg)}
+    catch(e){err.textContent=netMsg(e);ok.disabled=false}
   };
   b.querySelector('#mOk').onclick=go;
   b.querySelector('#mTok').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -1346,7 +1420,7 @@ const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0)));
 function settingsModal(){
   const b=modal(`<h2>설정</h2>
-<div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><button class="btn ghost sm" data-retok="${a.id}" title="액세스 토큰을 새것으로 바꾸기 (push 권한 추가 등)">토큰 바꾸기</button><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
+<div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><button class="btn ghost sm" data-retok="${a.id}" title="이 기기에서 다시 로그인하거나 토큰 바꾸기">다시 로그인</button><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sAdd">+ 계정 추가</button></div></div>
 <div class="sec"><h3>기본 컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
 <div class="sec" id="syncSec"><h3>구글 드라이브 동기화</h3>${syncSection()}</div>
@@ -1361,6 +1435,7 @@ function settingsModal(){
     const a=accById(btn.dataset.del);
     if(!confirm(`${handle(a)} 계정과 그 계정의 컬럼을 이 덱에서 뺄까요?`))return;
     if(D.push[a.id])pushOff(a);
+    delete DT[a.id];saveDT();
     S.accounts=S.accounts.filter(x=>x!==a);S.columns=S.columns.filter(c=>c.acc!==a.id);
     disconnect(a.id);save();renderRail();
     S.columns.filter(c=>c.acc==='*').forEach(c=>{const r=R[c.id];if(r){r.el.remove();delete R[c.id]}});
@@ -1396,10 +1471,10 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const BUILD='20261220g';
+const BUILD='20261220h';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
 (async()=>{try{
-  if(!/^https?:/.test(location.protocol))return;
+  if(!/^https?:/.test(location.protocol)||/[?&](code|error)=/.test(location.search))return; // 로그인에서 돌아오는 중에는 건드리지 않음
   const t=await (await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'})).text();
   const v=t.match(/const BUILD='(\w+)'/)?.[1];
   if(v&&v!==BUILD&&sessionStorage.getItem('mdUpd')!==v){sessionStorage.setItem('mdUpd',v);location.replace(location.pathname+'?v='+v)}
@@ -1569,7 +1644,7 @@ const pushReg=host=>navigator.serviceWorker.register('sw.js',{scope:'./push/'+ho
 const mainReg=()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).then(waitActive);
 async function writeAccMap(){
   // 알림이 어느 계정 것인지 서비스 워커가 알 수 있도록 '토큰 해시 → 계정' 표를 남긴다(토큰 자체는 저장하지 않음)
-  try{const m={};for(const a of S.accounts)m[await sha(a.token)]={id:a.id,acct:a.me.acct+'@'+a.host};
+  try{const m={};for(const a of S.accounts)m[await sha(tok(a))]={id:a.id,acct:a.me.acct+'@'+a.host};
     await (await caches.open('mastodeck')).put('acc-map',new Response(JSON.stringify(m),{headers:{'Content-Type':'application/json'}}))}catch{}
 }
 async function pushOn(a){
@@ -1606,7 +1681,7 @@ async function pushCheck(a){
 function pushLabel(a){
   const s=PST[a.id]||(D.push[a.id]?'켜짐':'꺼짐');
   if(s==='scope')return'이 토큰에 push 권한이 없습니다. 오른쪽 \'토큰 바꾸기\'를 눌러 주세요.';
-  if(s==='other')return'다른 기기로 옮겨 갔습니다 (같은 토큰은 기기 하나에만 푸시가 갑니다)';
+  if(s==='other')return'다른 기기로 옮겨 갔습니다. 이 기기에서 \'다시 로그인\'하면 두 기기 모두 받을 수 있어요';
   return s;
 }
 // 앱이 열려 있을 때 들어온 알림 (다른 탭을 보거나 화면이 가려져 있을 때만)
@@ -1632,10 +1707,10 @@ function notifSection(){
   return`<p>앱을 닫아 두어도 휴대폰·PC에 알림이 옵니다(마스토돈 웹 푸시). 계정마다 켜세요.</p>
 ${perm==='denied'?'<p class="err">브라우저에서 이 사이트 알림이 차단돼 있습니다. 주소창의 자물쇠(사이트 설정) → 알림을 허용으로 바꿔 주세요.</p>':''}
 <div class="ntypes">${NTYPES.map(([k,l])=>`<label class="nchk"><input type="checkbox" data-nt="${k}"${D.types[k]?' checked':''}> ${l}</label>`).join('')}</div>
-${S.accounts.map(a=>{const on=!!D.push[a.id]&&PST[a.id]!=='other';const sc=PST[a.id]==='scope';return`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))} · <span data-pst="${a.id}">${esc(pushLabel(a))}</span></small></div>${sc?`<button class="btn ghost sm" data-tok="${a.id}">토큰 바꾸기</button>`:''}<button class="btn${on?' ghost':''} sm" data-push="${a.id}">${on?'끄기':'켜기'}</button></div>`}).join('')}
+${S.accounts.map(a=>{const on=!!D.push[a.id]&&PST[a.id]!=='other';const sc=PST[a.id]==='scope';return`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}${DT[a.id]?'':' · <b>이 기기 로그인 없음</b>'} · <span data-pst="${a.id}">${esc(pushLabel(a))}</span></small></div>${sc?`<button class="btn ghost sm" data-tok="${a.id}">토큰 바꾸기</button>`:''}<button class="btn${on?' ghost':''} sm" data-push="${a.id}">${on?'끄기':'켜기'}</button></div>`}).join('')}
 <div class="mb" style="justify-content:flex-start"><button class="btn" id="nAll">모든 계정 켜기</button><button class="btn ghost" id="nTest">시험 알림</button></div>
 <label class="nchk" style="margin-top:12px"><input type="checkbox" id="nLive"${D.live?' checked':''}> 마스토덱이 열려 있지만 다른 창을 보고 있을 때도 알림 (푸시를 켜지 않은 계정)</label>
-<p class="hint">같은 계정 토큰은 기기 하나에만 푸시가 갑니다. 마지막으로 켠 기기로 옮겨 가요. 휴대폰에서 켜고, PC는 열려 있을 때 알림으로 쓰는 걸 권합니다.<br>토큰을 만들 때 <b>push</b> 권한을 체크해야 합니다.</p>`;
+<p class="hint">푸시는 <b>로그인 하나당 기기 하나</b>로만 갑니다. 휴대폰과 PC 모두 받으려면 각 기기에서 설정 → 계정 → <b>다시 로그인</b>을 한 번씩 해 주세요. 이 기기 로그인이 없는 계정은 이름 옆에 표시됩니다.</p>`;
 }
 function bindNotif(sec,re){
   const ask=async()=>{if(Notification.permission==='default')await Notification.requestPermission();if(Notification.permission!=='granted'){toast('알림 권한이 허용되지 않았습니다');re();return false}return true};
@@ -1652,18 +1727,22 @@ function bindNotif(sec,re){
 }
 // 토큰만 새것으로 바꾸기 (push 권한을 추가했을 때 등)
 function tokenModal(a){
-  const b=modal(`<h2>토큰 바꾸기</h2><p class="lead">${esc(handle(a))} 계정의 액세스 토큰을 새것으로 바꿉니다. 컬럼과 설정은 그대로입니다.</p>
+  const b=modal(`<h2>다시 로그인</h2><p class="lead">${esc(handle(a))} 계정에 <b>이 기기</b>로 다시 로그인합니다. 컬럼과 설정은 그대로이고, 알림(push) 권한도 함께 받습니다. 기기마다 로그인해 두면 휴대폰과 PC 모두 푸시 알림을 받을 수 있어요.</p>
+<p class="err" id="tErr"></p><div class="mb" style="justify-content:flex-start"><button class="btn" id="tLogin">${esc(a.host)}에 로그인</button>${DT[a.id]?'<span class="hint" style="margin:0">이 기기로 로그인돼 있음</span>':''}</div>
+<details class="manual"><summary>토큰을 직접 바꾸기 (고급)</summary>
 <ol><li>아래 버튼으로 마스토돈 <b>개발</b> 설정을 엽니다.</li><li>마스토덱용으로 만든 앱을 눌러 권한에서 <b>push</b>를 체크하고 저장합니다.</li><li>같은 화면의 <b>액세스 토큰 재생성</b>을 누른 뒤 새 토큰을 복사해 아래에 붙여넣습니다.</li></ol>
 <div class="mb" style="justify-content:flex-start"><a class="btn ghost" href="${esc(a.base)}/settings/applications" target="_blank" rel="noopener">개발 설정 열기 ↗</a></div>
-<label>새 액세스 토큰<input class="field" id="tTok" type="password" autocomplete="off" spellcheck="false"></label><p class="err" id="tErr"></p>
-<div class="mb"><button class="btn ghost" data-close>취소</button><button class="btn" id="tOk">바꾸기</button></div>`);
+<label>새 액세스 토큰<input class="field" id="tTok" type="password" autocomplete="off" spellcheck="false"></label>
+<div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="tOk">토큰 바꾸기</button></div></details>
+<div class="mb"><button class="btn ghost" data-close>닫기</button></div>`);
+  b.querySelector('#tLogin').onclick=async e=>{e.target.disabled=true;b.querySelector('#tErr').textContent='로그인 화면으로 이동하는 중…';try{await login(a.base)}catch(x){b.querySelector('#tErr').textContent=netMsg(x);e.target.disabled=false}};
   b.querySelector('#tOk').onclick=async()=>{
     const token=b.querySelector('#tTok').value.trim(),err=b.querySelector('#tErr');if(!token)return;
     err.textContent='확인 중…';
     try{
       const me=await api({base:a.base,token},'/api/v1/accounts/verify_credentials');
       if(me.id!==a.me.id)throw new Error(`이 토큰은 @${me.acct} 계정 것입니다`);
-      a.token=token;save();disconnect(a.id);connect(a);writeAccMap();
+      a.token=token;delete DT[a.id];saveDT();save();disconnect(a.id);connect(a);writeAccMap();
       delete PST[a.id];closeModal();toast('토큰을 바꿨습니다');settingsModal();
     }catch(e){err.textContent='실패: '+e.message}
   };
@@ -1754,7 +1833,7 @@ $('#cClose').innerHTML=ic('x',20);
 $('#cFileL').insertAdjacentHTML('afterbegin',ic('image',20));
 renderRail();renderDeck();
 // 알림을 눌러 앱이 새로 열린 경우: 그 계정의 알림 컬럼으로
-{const q=new URLSearchParams(location.search);if(q.get('acc')){setTimeout(()=>openFromNotif(q.get('acc'),q.get('nt')||''),300);history.replaceState(null,'',location.pathname)}}
+{const q=new URLSearchParams(location.search);if(q.get('code')||q.get('error'))finishLogin(q);else if(q.get('acc')){setTimeout(()=>openFromNotif(q.get('acc'),q.get('nt')||''),300);history.replaceState(null,'',location.pathname)}}
 if(Object.keys(D.push).length)writeAccMap();
 S.accounts.forEach(connect);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
