@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com/gsi/style; font-src https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="build" content="20261220o">
-<!-- const BUILD='20261220o' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
+<meta name="build" content="20261220p">
+<!-- const BUILD='20261220p' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0c11">
 <meta name="mobile-web-app-capable" content="yes">
@@ -72,7 +72,10 @@ a{color:inherit;text-decoration:none}
 .field:focus,#cText:focus{outline:0;border-color:var(--accbg);background:var(--col)}
 #cText{min-height:180px;resize:vertical;line-height:1.55}
 .crep{font-size:13px;color:var(--dim);background:var(--field);border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:flex-start}
-.crep span{flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.crw{flex:1}
+.crh{margin-bottom:4px}
+.crcw{color:var(--ink);font-weight:600;margin-bottom:4px}
+.crt{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);opacity:.85;line-height:1.6;max-height:32vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .crow select{background:var(--field);border:0;border-radius:10px;padding:6px 10px;font-size:14px;height:36px}
 .tog{height:36px;padding:0 12px;border-radius:10px;background:var(--field);font-size:13px;font-weight:650;color:var(--dim)}
@@ -371,6 +374,6 @@ input[type=range]{accent-color:var(--acc)}
 <div id="menu" hidden></div>
 <div id="toast" aria-live="polite"></div>
 
-<script src="app.js?v=20261220o"></script>
+<script src="app.js?v=20261220p"></script>
 </body>
 </html>

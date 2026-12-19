@@ -845,7 +845,10 @@ function renderCompose(){
   const list=C.reply?[accById(C.reply.acc)].filter(Boolean):S.accounts;
   $('#cAccs').innerHTML=list.map(a=>`<button class="chip${C.sel.has(a.id)?' on':''}" data-ca="${a.id}" style="--c:${okColor(a.color)}" title="${esc(handle(a))}"${C.reply?' disabled':''}><img src="${esc(a.me.avatar)}" alt="">@${esc(a.me.acct)}</button>`).join('');
   const rp=$('#cReply');
-  if(C.reply){const s=C.reply.status;rp.hidden=false;rp.innerHTML=`<span>↳ <b>@${esc(s.account.acct)}</b> 님에게 답글: ${esc(new DOMParser().parseFromString(s.content,'text/html').body.textContent)}</span><button class="ib" id="cRx" title="답글 취소">${ic('x',16)}</button>`}
+  if(C.reply){const s=C.reply.status;rp.hidden=false;
+    // 원글 전체를 줄바꿈 그대로 보여 준다(길면 이 칸 안에서 스크롤)
+    const txt=new DOMParser().parseFromString(String(s.content||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>\s*<p[^>]*>/gi,'\n\n'),'text/html').body.textContent.trim();
+    rp.innerHTML=`<div class="crw"><div class="crh">↳ <b>@${esc(s.account.acct)}</b> 님에게 답글</div>${s.spoiler_text?`<div class="crcw">CW: ${esc(s.spoiler_text)}</div>`:''}<div class="crt">${esc(txt)}</div></div><button class="ib" id="cRx" title="답글 취소">${ic('x',16)}</button>`}
   else{rp.hidden=true;rp.innerHTML=''}
   $('#cCw').hidden=!C.cw;$('#cCwB').classList.toggle('on',C.cw);
   $('#cFiles').innerHTML=C.files.map((f,i)=>`<div>${f.type.startsWith('image/')?`<img src="${f._u||(f._u=URL.createObjectURL(f))}" alt="">`:`<span class="aud">${esc(f.name.slice(0,10))}</span>`}<button data-cf="${i}" title="빼기">✕</button></div>`).join('');
