@@ -1346,7 +1346,7 @@ const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0)));
 function settingsModal(){
   const b=modal(`<h2>설정</h2>
-<div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
+<div class="sec" style="margin-top:0"><h3>계정</h3>${S.accounts.map(a=>`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}</small></div><button class="btn ghost sm" data-retok="${a.id}" title="액세스 토큰을 새것으로 바꾸기 (push 권한 추가 등)">토큰 바꾸기</button><input type="color" value="${a.color}" data-col="${a.id}" title="계정 색"><button class="ib" data-del="${a.id}" title="계정 빼기">${ic('x',18)}</button></div>`).join('')||'<p>아직 계정이 없습니다.</p>'}
 <div class="mb" style="justify-content:flex-start"><button class="btn ghost" id="sAdd">+ 계정 추가</button></div></div>
 <div class="sec"><h3>기본 컬럼 너비 <span id="sWv" style="color:var(--dim);font-weight:400">${S.width||340}px</span></h3><input type="range" id="sW" min="280" max="520" step="10" value="${S.width||340}" style="width:100%"></div>
 <div class="sec" id="syncSec"><h3>구글 드라이브 동기화</h3>${syncSection()}</div>
@@ -1367,6 +1367,7 @@ function settingsModal(){
     renderDeck();settingsModal();
   });
   b.querySelector('#sAdd').onclick=addAccountModal;
+  b.querySelectorAll('[data-retok]').forEach(btn=>btn.onclick=()=>tokenModal(accById(btn.dataset.retok)));
   const reSync=()=>{const s=b.querySelector('#syncSec');s.innerHTML='<h3>구글 드라이브 동기화</h3>'+syncSection();bindSync(s,reSync)};
   bindSync(b.querySelector('#syncSec'),reSync);
   const reN=()=>{const s=b.querySelector('#notifSec');if(!s)return;s.innerHTML='<h3>알림</h3>'+notifSection();if(canPush())bindNotif(s,reN)};
@@ -1395,7 +1396,7 @@ function importModal(){
 /* ---------- 구글 드라이브 동기화 ----------
    설정은 사용자의 드라이브 '앱 전용 숨김 폴더'(appDataFolder)에 mastodeck.json 하나로 저장된다.
    계정·컬럼 설정은 더 최근에 바뀐 쪽이 이기고, 답장 처리 기록은 양쪽을 합친다. */
-const BUILD='20261220f';
+const BUILD='20261220g';
 // 휴대폰 브라우저가 옛 버전을 붙들고 있지 않도록, 열 때마다 최신 버전 번호를 확인하고 다르면 새로 받는다
 (async()=>{try{
   if(!/^https?:/.test(location.protocol))return;
