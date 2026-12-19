@@ -7,15 +7,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236364ff'/%3E%3Crect x='6' y='7' width='5' height='18' rx='2' fill='white'/%3E%3Crect x='13.5' y='7' width='5' height='18' rx='2' fill='white' opacity='.75'/%3E%3Crect x='21' y='7' width='5' height='18' rx='2' fill='white' opacity='.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#f1eef7,#15131c);--col:light-dark(#fffefe,#1e1b27);--line:light-dark(#efebf5,#2b2737);
---ink:light-dark(#2e2a3b,#ece8f6);--dim:light-dark(#8c869f,#9a93ae);
---acc:light-dark(#6f74d8,#b3b8ff);--accbg:light-dark(#e4e5ff,#34345c);--accink:light-dark(#3f43a3,#e3e4ff);
---hover:light-dark(#faf8fd,#24212f);--field:light-dark(#f6f4fa,#17151f);
---rail:light-dark(#fbfaff,#191722);--railink:light-dark(#8c869f,#a9a2bf);
---fav:light-dark(#e09b3d,#f3c17a);--boost:light-dark(#3ea883,#8fdcbc);--bad:light-dark(#d8607a,#f39bb0);
---shadow:0 1px 2px light-dark(#2e2a3b0a,#0006),0 6px 22px light-dark(#5a4f8a12,#0005)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--bg:#121117;--col:#1a1921;--line:#26242f;--ink:#ecebf2;--dim:#8f8b9e;
+--acc:#b9c0ff;--accbg:#b9c0ff;--accink:#17161d;
+--hover:#1f1e27;--field:#22212b;--rail:#0d0c11;--railink:#8f8b9e;
+--fav:#f7d08a;--boost:#9ee0c2;--bad:#f5a3b5;
+--shadow:0 1px 0 #ffffff08 inset,0 10px 30px #00000059}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;overflow:hidden;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
@@ -38,8 +35,8 @@ a{color:inherit;text-decoration:none}
 .rbA{position:relative;width:44px;height:44px;flex:none}
 .rav{width:44px;height:44px;border-radius:50%;object-fit:cover;display:block;background:var(--field);box-shadow:0 0 0 3px var(--rail),0 0 0 5px var(--c);transition:transform .15s}
 .rbA:hover .rav{transform:scale(1.06)}
-.sd{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#c9c3d8;border:2px solid var(--rail)}
-.sd.on{background:#7fd6ab}
+.sd{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#4a4757;border:2px solid var(--rail)}
+.sd.on{background:#9ee0c2}
 .sp{flex:1}
 
 #compose{width:330px;flex:none;background:var(--col);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 16px;gap:12px;overflow-y:auto}
@@ -48,7 +45,7 @@ a{color:inherit;text-decoration:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:99px;background:var(--field);font-size:13px;color:var(--dim);border:1.5px solid transparent;transition:all .15s}
 .chip img{width:26px;height:26px;border-radius:50%}
-.chip.on{background:color-mix(in srgb,var(--c) 32%,var(--col));border-color:var(--c);color:var(--ink);font-weight:600}
+.chip.on{background:color-mix(in srgb,var(--c) 18%,var(--col));border-color:var(--c);color:var(--ink);font-weight:600}
 .field,#cText{width:100%;background:var(--field);border:1.5px solid transparent;border-radius:14px;padding:11px 14px;font-size:16px;transition:border-color .15s,background .15s}
 .field:focus,#cText:focus{outline:0;border-color:var(--accbg);background:var(--col)}
 #cText{min-height:180px;resize:vertical;line-height:1.55}
@@ -72,10 +69,10 @@ a{color:inherit;text-decoration:none}
 .hint{color:var(--dim);font-size:12.5px;margin:0}
 
 #deck{flex:1;display:flex;gap:14px;padding:14px;overflow-x:auto;overflow-y:hidden}
-.col{width:var(--w,340px);flex:none;background:var(--col);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.col{width:var(--w,340px);flex:none;background:var(--col);border-radius:20px;border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:var(--shadow)}
 .col.flash{animation:fl .9s}
 @keyframes fl{30%{box-shadow:0 0 0 4px var(--c),var(--shadow)}}
-.ch{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;flex:none;background:color-mix(in srgb,var(--c) 30%,var(--col))}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;flex:none;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 17%,var(--col)),color-mix(in srgb,var(--c) 6%,var(--col)));border-bottom:1px solid var(--line)}
 .ch .cav{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--col)}
 .stack{display:flex;flex:none}
 .stack img{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--col);margin-left:-8px}
@@ -96,7 +93,7 @@ a{color:inherit;text-decoration:none}
 .st{padding:12px 14px 6px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 11px;cursor:pointer;transition:background .12s}
 .st:hover{background:var(--hover)}
 .st.sub .sb .ct,.st.sub .sb .media{opacity:.7}
-.st.focus{background:color-mix(in srgb,var(--accbg) 55%,transparent)}
+.st.focus{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .st.unread{box-shadow:inset 3px 0 0 var(--acc)}
 .ctx{grid-column:1/-1;display:flex;gap:6px;align-items:center;color:var(--dim);font-size:13px;padding-left:22px;margin-bottom:5px;flex-wrap:wrap}
 .ctx b{color:var(--ink);font-weight:600}
@@ -114,7 +111,7 @@ a{color:inherit;text-decoration:none}
 .ct{overflow-wrap:anywhere;margin-top:2px}
 .ct p{margin:0 0 .45em}
 .ct p:last-child{margin:0}
-.ct a{color:var(--acc)}
+.ct a{color:#c8cdff}
 .ct a:hover{text-decoration:underline}
 .ct .invisible{display:none}
 .ct .ellipsis::after{content:"…"}
@@ -135,7 +132,7 @@ a{color:inherit;text-decoration:none}
 .aud{display:grid;place-items:center;height:100%;color:var(--dim);min-height:60px}
 .poll{margin-top:8px;display:grid;gap:5px}
 .po{position:relative;display:flex;justify-content:space-between;padding:5px 10px;border-radius:10px;overflow:hidden;font-size:14px;background:var(--field)}
-.po i{position:absolute;inset:0 auto 0 0;background:var(--accbg)}
+.po i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--acc) 24%,transparent)}
 .po span,.po b{position:relative}
 .poll small{color:var(--dim)}
 .card{display:flex;margin-top:8px;background:var(--field);border-radius:14px;overflow:hidden;font-size:13px}
@@ -153,8 +150,8 @@ a{color:inherit;text-decoration:none}
 .fr{display:flex;gap:6px;margin:6px 0}
 .fr button{height:32px;padding:0 14px;font-size:13px}
 
-#modal{position:fixed;inset:0;background:light-dark(#2e2a3b40,#0009);backdrop-filter:blur(4px);z-index:30;display:grid;place-items:center;padding:16px}
-.box{background:var(--col);border-radius:24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:24px;box-shadow:0 24px 70px #2e2a3b40}
+#modal{position:fixed;inset:0;background:#000000a8;backdrop-filter:blur(4px);z-index:30;display:grid;place-items:center;padding:16px}
+.box{background:var(--col);border-radius:24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:24px;box-shadow:0 24px 70px #000a;border:1px solid var(--line)}
 .box.wide{width:min(640px,100%);padding:0}
 .box.picker{width:min(720px,100%)}
 .box.lb{background:transparent;box-shadow:none;width:auto;max-width:100%;padding:0;text-align:center}
@@ -185,7 +182,7 @@ a{color:inherit;text-decoration:none}
 textarea.code{width:100%;height:90px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--field);border:0;border-radius:12px;padding:10px;resize:vertical}
 input[type=range]{accent-color:var(--acc)}
 
-.pk{border-radius:18px;background:color-mix(in srgb,var(--c) 16%,var(--col));padding:12px;margin-bottom:10px}
+.pk{border-radius:18px;background:color-mix(in srgb,var(--c) 9%,var(--col));padding:12px;margin-bottom:10px}
 .pkh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .pkh>img{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px var(--col),0 0 0 4px var(--c)}
 .pkh div{line-height:1.3}
@@ -197,13 +194,13 @@ input[type=range]{accent-color:var(--acc)}
 .more{margin-top:14px;background:var(--field);border-radius:16px;padding:12px 14px}
 .more summary{cursor:pointer;font-weight:600;font-size:14px}
 
-#menu{position:fixed;z-index:40;background:var(--col);border-radius:16px;box-shadow:0 14px 40px #2e2a3b33;padding:6px;min-width:210px;max-height:70vh;overflow-y:auto;border:1px solid var(--line)}
+#menu{position:fixed;z-index:40;background:#201f29;border-radius:16px;box-shadow:0 14px 40px #2e2a3b33;padding:6px;min-width:210px;max-height:70vh;overflow-y:auto;border:1px solid var(--line)}
 #menu button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:10px;font-size:14px}
 #menu button:hover{background:var(--field)}
 #menu button.danger{color:var(--bad)}
 #menu .mlab{font-size:12px;color:var(--dim);padding:9px 12px 3px;border-top:1px solid var(--line);margin-top:4px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:50;display:grid;gap:6px;justify-items:center;pointer-events:none}
-#toast div{background:light-dark(#2e2a3b,#ece8f6);color:light-dark(#fff,#1e1b27);padding:10px 18px;border-radius:14px;font-size:14px;box-shadow:0 10px 30px #2e2a3b40;white-space:pre-line;max-width:90vw}
+#toast div{background:#ecebf2;color:#17161d;padding:10px 18px;border-radius:14px;font-size:14px;box-shadow:0 10px 30px #2e2a3b40;white-space:pre-line;max-width:90vw}
 
 .welcome{margin:auto;max-width:520px;padding:24px;text-align:center}
 .welcome .logo{display:flex;gap:10px;justify-content:center;margin-bottom:22px}
@@ -324,8 +321,8 @@ async function page(a,url){
 const TYPES={
  home:{n:'홈',multi:1,i:'home',d:'팔로우하는 사람들의 글'},
  notifications:{n:'알림',multi:1,i:'bell',d:'좋아요·부스트·팔로우·멘션 전부'},
- mentions:{n:'멘션',multi:1,i:'at',d:'나를 언급한 글'},
- unreplied:{n:'답장 안 한 멘션',multi:1,i:'reply',d:'아직 답장하지 않은 멘션만'},
+ mentions:{n:'댓글',multi:1,i:'at',d:'나에게 온 댓글·멘션'},
+ unreplied:{n:'답장 안 한 댓글',multi:1,i:'reply',d:'아직 답장하지 않은 댓글만'},
  dm:{n:'DM',multi:1,i:'mail',d:'멘션한 사람만 보는 대화'},
  local:{n:'로컬',i:'users',d:'내 서버의 공개 글'},
  public:{n:'연합',i:'globe',d:'연합된 모든 공개 글'},
@@ -333,7 +330,7 @@ const TYPES={
  favourites:{n:'좋아요한 글',i:'star',d:'좋아요한 글'},
  tag:{n:'해시태그',i:'hash'},list:{n:'리스트',i:'list'}
 };
-const PICK=['home','notifications','mentions','unreplied','dm','local','public','bookmarks','favourites'];
+const PICK=['home','mentions','unreplied','dm'];
 const NOSTREAM=['bookmarks','favourites'];
 const NOMIN=['bookmarks','favourites','dm'];
 function endpoint(c){
@@ -927,7 +924,7 @@ function addAccountModal(){
         stream:inst.configuration?.urls?.streaming||inst.urls?.streaming_api||'',
         max:inst.configuration?.statuses?.max_characters||inst.max_toot_chars||500};
       S.accounts.push(a);
-      S.columns.push({id:uid(),acc:a.id,type:'home'},{id:uid(),acc:a.id,type:'notifications'});
+      S.columns.push({id:uid(),acc:a.id,type:'home'},{id:uid(),acc:a.id,type:'unreplied'});
       save();closeModal();renderRail();renderDeck();connect(a);
       toast(handle(a)+' 계정을 추가했습니다');
     }catch(e){err.textContent=/Failed to fetch|NetworkError/i.test(e.message)?'서버에 연결하지 못했습니다. 주소를 확인하세요.':'실패: '+(e.message==='The access token is invalid'?'토큰이 올바르지 않습니다':e.message);ok.disabled=false}
@@ -949,11 +946,6 @@ function addColumnModal(){
   }).join('');
   const b=modal(`<h2>컬럼 고르기</h2><p class="lead">보고 싶은 것만 켜세요. 켜면 컬럼이 바로 생기고, 끄면 사라집니다.</p>
 <div id="pkRows">${rows()}</div>
-<details class="more"><summary>해시태그 · 리스트 컬럼 추가</summary>
-<label>계정<select class="field" id="nAcc">${S.accounts.map(a=>`<option value="${a.id}">${esc(handle(a))}</option>`).join('')}</select></label>
-<label>종류<select class="field" id="nType"><option value="tag">해시태그</option><option value="list">리스트</option></select></label>
-<div id="nArg"></div><p class="err" id="nErr"></p>
-<div class="mb" style="margin-top:8px"><button class="btn" id="nOk">추가</button></div></details>
 <div class="mb"><button class="btn" data-close>완료</button></div>`,'picker');
   b.querySelector('#pkRows').onclick=e=>{
     const p=e.target.closest('[data-pk]');if(!p)return;
@@ -963,24 +955,6 @@ function addColumnModal(){
     save();renderDeck();(acc==='*'?S.accounts:[accById(acc)]).forEach(a=>a&&syncStreams(a));
     const st=b.scrollTop;b.querySelector('#pkRows').innerHTML=rows();b.scrollTop=st;
     b.querySelector(`[data-pk="${CSS.escape(p.dataset.pk)}"]`)?.focus();
-  };
-  const acc=b.querySelector('#nAcc'),type=b.querySelector('#nType'),arg=b.querySelector('#nArg');
-  const types=()=>args();
-  const args=async()=>{
-    if(type.value==='tag')arg.innerHTML=`<label>해시태그<input class="field" id="nTag" placeholder="예: 고양이" autocomplete="off"></label>`;
-    else if(type.value==='list'){
-      arg.innerHTML=`<label>리스트<select class="field" id="nList"><option>불러오는 중…</option></select></label>`;
-      try{const ls=await api(accById(acc.value),'/api/v1/lists');const sel=b.querySelector('#nList');if(sel)sel.innerHTML=ls.length?ls.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join(''):'<option value="">리스트가 없습니다</option>'}catch(e){b.querySelector('#nErr').textContent='리스트를 불러오지 못했습니다'}
-    }else arg.innerHTML='';
-  };
-  acc.onchange=types;type.onchange=args;types();
-  b.querySelector('#nOk').onclick=()=>{
-    const c={id:uid(),acc:acc.value,type:type.value};
-    if(c.type==='tag'){c.arg=(b.querySelector('#nTag').value||'').trim().replace(/^#/,'');if(!c.arg)return b.querySelector('#nErr').textContent='해시태그를 입력하세요'}
-    if(c.type==='list'){const sel=b.querySelector('#nList');c.arg=sel?.value;if(!c.arg)return b.querySelector('#nErr').textContent='리스트를 고르세요';c.label=sel.selectedOptions[0].textContent}
-    S.columns.push(c);save();closeModal();renderDeck();toast(colTitle(c)+' 컬럼을 추가했습니다');
-    colAccs(c).forEach(a=>syncStreams(a));
-    R[c.id]?.el?.scrollIntoView({behavior:'smooth',inline:'end'});
   };
 }
 function colAction(cid,act,btn){
