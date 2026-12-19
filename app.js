@@ -514,7 +514,7 @@ function renderDeck(){
   renderTabs();requestAnimationFrame(trackCur);
 }
 function renderRail(){
-  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA${S.columns.find(c=>c.id===CUR)?.acc===a.id?' cur':''}" data-ra="${a.id}" title="${esc(handle(a))} · 누르면 홈, 길게 누르면 프로필"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${okColor(a.color)}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb sync" id="bSync" data-s="${G.state}" title="${SYNC_TXT[G.state]||''}"${S.sync?'':' hidden'}>${ic('cloud',22)}<i></i></button><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb" id="bSet" title="설정 · 계정">${ic('gear',22)}</button>`;
+  $('#rail').innerHTML=`<button class="rb pen" id="bCompose" title="새 글 (N)">${ic('pen',22)}</button><div class="racc">${S.accounts.map(a=>`<button class="rbA${S.columns.find(c=>c.id===CUR)?.acc===a.id?' cur':''}" data-ra="${a.id}" title="${esc(handle(a))} · 누르면 홈, 길게 누르면 프로필"><img class="rav" src="${esc(a.me.avatar)}" style="--c:${okColor(a.color)}" alt=""><i class="sd${WS[a.id]?.ws?.readyState===1?' on':''}" data-sd="${a.id}"></i></button>`).join('')}</div><span class="sp"></span><button class="rb" id="bAdd" title="컬럼 고르기">${ic('plus',24)}</button><button class="rb${syncWarn()?' warn':''}" id="bSet" title="${syncWarn()?'드라이브에 아직 안 올라간 변경이 있습니다 · ':''}설정 · 계정">${ic('gear',22)}</button>`;
 }
 
 /* ---------- 실시간 스트리밍 ---------- */
@@ -1197,6 +1197,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pageshow',e=>{if(e.persisted){updAt=0;checkUpdate()}});
 const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
 const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
+// 구글 로그인은 한 시간 동안 유효하므로, 새로고침할 때마다 다시 누르지 않도록 그동안 기억해 둔다
+const GTK='mastodeck.gtok',GSY='mastodeck.gsync';
+try{const g=JSON.parse(localStorage.getItem(GTK));if(g&&g.exp>Date.now()+60000){G.token=g.t;G.exp=g.exp}}catch{}
+const gForget=()=>{G.token=null;localStorage.removeItem(GTK)};
+// 이 기기에서 바꾼 설정이 아직 드라이브에 안 올라갔는지
+const syncDirty=()=>(S.tcfg||0)>+(localStorage.getItem(GSY)||0);
+const syncWarn=()=>!!S?.sync&&(G.state==='err'||(G.state==='need'&&syncDirty()));
 const gid=()=>(S.gclient||GCLIENT_DEFAULT).trim();
 function loadGIS(){
   if(window.google?.accounts?.oauth2)return Promise.resolve();
@@ -1212,7 +1219,7 @@ function getToken(interactive){
     const t=setTimeout(()=>{if(!done)wNote('구글 로그인 창이 보이지 않으면 팝업 차단을 풀거나, 카카오톡·마스토돈 앱 안 브라우저가 아닌 Chrome/Safari로 열어 주세요.')},6000);
     const ok=x=>{done=true;clearTimeout(t);ok0(x)},no=x=>{done=true;clearTimeout(t);no0(x)};
     const tc=google.accounts.oauth2.initTokenClient({client_id:gid(),scope:'https://www.googleapis.com/auth/drive.appdata openid email',
-      callback:r=>{if(r.error)return no(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;ok(G.token)},
+      callback:r=>{if(r.error)return no(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;localStorage.setItem(GTK,JSON.stringify({t:G.token,exp:G.exp}));ok(G.token)},
       error_callback:e=>no(new Error(e?.type==='popup_failed_to_open'?'popup_blocked':e?.type||'popup'))});
     tc.requestAccessToken({prompt:G.pick?'select_account':''});G.pick=false;
   });
@@ -1225,7 +1232,7 @@ function wNote(msg){const n=document.getElementById('wNote');if(n){n.hidden=!msg
 async function gfetch(url,o={}){
   const t=await getToken(false);
   const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
-  if(r.status===401){G.token=null;throw new Error('auth')}
+  if(r.status===401){gForget();throw new Error('auth')}
   if(!r.ok){let m='';try{const j=await r.json();m=j.error?.message||j.error_description||''}catch{}throw new Error(`Drive ${r.status}${m?': '+m:''}`)}
   return r;
 }
@@ -1284,7 +1291,7 @@ async function syncNow(interactive){
     }
     // 계정이 하나도 없는 빈 설정은 절대 드라이브에 쓰지 않는다
     if(push&&S.accounts.length)await writeRemote();
-    G.last=Date.now();setSync('on');
+    G.last=Date.now();localStorage.setItem(GSY,String(S.tcfg||0));setSync('on');
     if(!S.accounts.length)wNote(rem?`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에 저장된 설정이 비어 있습니다. PC에서 마스토덱을 새로고침한 뒤 ☁ 버튼을 눌러 PC 설정을 다시 올리고, 여기서 다시 눌러 주세요.`:`고른 구글 계정${G.email?' ('+G.email+')':''}의 드라이브에는 저장된 마스토덱 설정이 없습니다. PC에서 동기화를 켤 때 쓴 것과 같은 구글 계정을 골라 다시 눌러 주세요.`);
     else wNote('');
   }catch(e){
@@ -1304,13 +1311,12 @@ function schedulePush(){
 const SYNC_TXT={off:'',busy:'동기화 중…',on:'드라이브와 동기화됨',need:'눌러서 구글 드라이브 다시 연결',err:'동기화 오류 · 눌러서 다시 시도'};
 function setSync(s){
   G.state=s;
-  const b=document.getElementById('bSync');
-  if(b){b.hidden=!S.sync;b.dataset.s=s;b.title=SYNC_TXT[s]||''}
+  const b=document.getElementById('bSet');if(b){b.classList.toggle('warn',syncWarn());b.title=(syncWarn()?'드라이브에 아직 안 올라간 변경이 있습니다 · ':'')+'설정 · 계정'}
   const t=document.getElementById('syncState');if(t)t.textContent=syncLabel();
 }
 function syncLabel(){
   if(!S.sync)return'꺼짐';
-  if(G.state==='need')return'다시 연결이 필요합니다 (왼쪽 ☁ 버튼)';
+  if(G.state==='need')return syncDirty()?'이 기기에서 바꾼 설정이 아직 드라이브에 없습니다. 지금 동기화를 눌러 주세요.':'대기 중 · 다른 기기에서 바꾼 설정을 받으려면 지금 동기화를 눌러 주세요';
   if(G.state==='err'){
     const e=G.err||'';
     if(/Drive 403/.test(e)&&/has not been used|disabled|not enabled/i.test(e))return'Google Drive API가 꺼져 있습니다. 클라우드 콘솔에서 Google Drive API를 "사용"으로 켜 주세요. ('+e.slice(0,160)+')';
@@ -1331,8 +1337,8 @@ function bindSync(b,re){
   b.querySelector('#gIdSave')?.addEventListener('click',()=>{const v=b.querySelector('#gId').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('클라이언트 ID 형식이 아닙니다');S.gclient=v;saveRaw();re()});
   b.querySelector('#gOn')?.addEventListener('click',()=>{S.sync=true;saveRaw();renderRail();syncNow(true).then(re)});
   b.querySelector('#gNow')?.addEventListener('click',()=>syncNow(G.state==='need'||!G.token).then(re));
-  b.querySelector('#gOff')?.addEventListener('click',()=>{S.sync=false;saveRaw();try{G.token&&google.accounts.oauth2.revoke(G.token)}catch{}G.token=null;setSync('off');renderRail();re()});
-  b.querySelector('#gReset')?.addEventListener('click',()=>{if(!confirm('클라이언트 ID를 지우고 동기화를 끌까요?'))return;S.gclient='';S.sync=false;G.token=null;G.fileId=null;saveRaw();setSync('off');renderRail();re()});
+  b.querySelector('#gOff')?.addEventListener('click',()=>{S.sync=false;saveRaw();try{G.token&&google.accounts.oauth2.revoke(G.token)}catch{}gForget();setSync('off');renderRail();re()});
+  b.querySelector('#gReset')?.addEventListener('click',()=>{if(!confirm('클라이언트 ID를 지우고 동기화를 끌까요?'))return;S.gclient='';S.sync=false;gForget();G.fileId=null;saveRaw();setSync('off');renderRail();re()});
 }
 setInterval(()=>{if(S.sync&&G.token&&!G.busy)syncNow(false)},120000);
 addEventListener('focus',()=>{if(S.sync&&G.token&&Date.now()-G.last>30000)syncNow(false)});
@@ -1561,7 +1567,7 @@ S.accounts.forEach(connect);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
 // 드라이브 동기화를 켠 사람에게만 미리 불러 둔다(다른 방문자의 접속이 구글로 가지 않도록)
 if(gid()&&S.sync)loadGIS().catch(()=>{});
-if(S.sync&&gid()){setSync('need');setTimeout(()=>{if(G.state==='need')toast('왼쪽의 ☁ 버튼을 누르면 구글 드라이브와 동기화합니다')},1500)}
+if(S.sync&&gid()){if(G.token)syncNow(false);else setSync('need')}
 // 프로필 사진·이름이 바뀌었을 수 있으니 시작할 때 한 번 갱신
 S.accounts.forEach(async a=>{try{const me=await api(a,'/api/v1/accounts/verify_credentials');Object.assign(a.me,{acct:me.acct,display_name:me.display_name,avatar:me.avatar,url:me.url,emojis:me.emojis});save('quiet');renderRail()}catch{}});
 }
