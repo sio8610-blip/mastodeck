@@ -828,7 +828,7 @@ function openCompose(o={}){
   if(!S.accounts.length)return addAccountModal();
   $('#compose').hidden=false;
   if(o.reply){
-    C.reply=o.reply;C.sel=new Set([o.reply.acc]);
+    C.reply=o.reply;C.rexp=false;C.sel=new Set([o.reply.acc]);
     const s=o.reply.status,me=accById(o.reply.acc).me;
     const names=[s.account,...(s.mentions||[])].map(x=>x.acct).filter((x,i,arr)=>x!==me.acct&&arr.indexOf(x)===i);
     $('#cText').value=names.map(n=>'@'+n+' ').join('');
@@ -848,7 +848,13 @@ function renderCompose(){
   if(C.reply){const s=C.reply.status;rp.hidden=false;
     // 원글 전체를 줄바꿈 그대로 보여 준다(길면 이 칸 안에서 스크롤)
     const txt=new DOMParser().parseFromString(String(s.content||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>\s*<p[^>]*>/gi,'\n\n'),'text/html').body.textContent.trim();
-    rp.innerHTML=`<div class="crw"><div class="crh">↳ <b>@${esc(s.account.acct)}</b> 님에게 답글</div>${s.spoiler_text?`<div class="crcw">CW: ${esc(s.spoiler_text)}</div>`:''}<div class="crt">${esc(txt)}</div></div><button class="ib" id="cRx" title="답글 취소">${ic('x',16)}</button>`}
+    rp.innerHTML=`<div class="crw"><div class="crh">↳ <b>@${esc(s.account.acct)}</b> 님에게 답글</div>${s.spoiler_text?`<div class="crcw">CW: ${esc(s.spoiler_text)}</div>`:''}<div class="crt">${esc(txt)}</div><button class="crx" id="cRexp" hidden></button></div><button class="ib" id="cRx" title="답글 취소">${ic('x',16)}</button>`;
+    // 접힌 상태에서 넘치는 글일 때만 펼치기 버튼을 보여 준다
+    rp.classList.toggle('open',!!C.rexp);
+    const ct=rp.querySelector('.crt'),xb=rp.querySelector('#cRexp');
+    rp.classList.remove('fit');
+    requestAnimationFrame(()=>{if(C.rexp||ct.scrollHeight>ct.clientHeight+4){xb.hidden=false;xb.textContent=C.rexp?'원문 접기':'원문 펼치기'}else rp.classList.add('fit')});
+  }
   else{rp.hidden=true;rp.innerHTML=''}
   $('#cCw').hidden=!C.cw;$('#cCwB').classList.toggle('on',C.cw);
   $('#cFiles').innerHTML=C.files.map((f,i)=>`<div>${f.type.startsWith('image/')?`<img src="${f._u||(f._u=URL.createObjectURL(f))}" alt="">`:`<span class="aud">${esc(f.name.slice(0,10))}</span>`}<button data-cf="${i}" title="빼기">✕</button></div>`).join('');
@@ -1499,7 +1505,8 @@ document.addEventListener('click',e=>{
   }
   if(id==='bSync')return syncNow(true);
   if(id==='cClose')return closeCompose();
-  if(id==='cRx'){C.reply=null;return renderCompose()}
+  if(id==='cRx'){C.reply=null;C.rexp=false;return renderCompose()}
+  if(id==='cRexp'){C.rexp=!C.rexp;return renderCompose()}
   if(id==='cCwB'){C.cw=!C.cw;renderCompose();if(C.cw)$('#cCw').focus();return}
   if(id==='cPost')return post();
   const ca=t.closest('[data-ca]');
