@@ -1163,7 +1163,7 @@ async function gfetch(url,o={}){
   const t=await getToken(false);
   const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
   if(r.status===401){G.token=null;throw new Error('auth')}
-  if(!r.ok)throw new Error('Drive '+r.status);
+  if(!r.ok){let m='';try{const j=await r.json();m=j.error?.message||j.error_description||''}catch{}throw new Error(`Drive ${r.status}${m?': '+m:''}`)}
   return r;
 }
 async function findFile(){
@@ -1217,7 +1217,7 @@ async function syncNow(interactive){
     G.last=Date.now();setSync('on');
   }catch(e){
     if(/auth|popup|interaction|access_denied|consent/i.test(e.message))setSync('need');
-    else{setSync('err');console.warn('drive sync',e)}
+    else{G.err=String(e.message||e);setSync('err');console.warn('drive sync',e)}
     if(interactive)toast('드라이브 동기화 실패: '+e.message);
   }finally{
     G.busy=false;
@@ -1238,7 +1238,12 @@ function setSync(s){
 function syncLabel(){
   if(!S.sync)return'꺼짐';
   if(G.state==='need')return'다시 연결이 필요합니다 (왼쪽 ☁ 버튼)';
-  if(G.state==='err')return'오류가 났습니다. 잠시 뒤 다시 시도하세요';
+  if(G.state==='err'){
+    const e=G.err||'';
+    if(/Drive 403/.test(e)&&/has not been used|disabled|not enabled/i.test(e))return'Google Drive API가 꺼져 있습니다. 클라우드 콘솔에서 Google Drive API를 "사용"으로 켜 주세요. ('+e.slice(0,160)+')';
+    if(/Failed to fetch|NetworkError/i.test(e))return'드라이브에 연결하지 못했습니다(네트워크 또는 차단 확장 프로그램). ('+e+')';
+    return'오류: '+e.slice(0,240);
+  }
   if(G.state==='busy')return'동기화 중…';
   return G.last?'켜짐 · 마지막 동기화 '+rel(new Date(G.last).toISOString())+(rel(new Date(G.last).toISOString())==='방금'?'':' 전'):'켜짐';
 }
