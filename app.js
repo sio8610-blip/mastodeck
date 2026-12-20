@@ -1541,6 +1541,10 @@ async function pushCheck(a){
   else if(!D.push[a.id]){D.push[a.id]=prev;saveD()} // 고치기에 실패해도 꺼 버리지 않고 다음에 다시 시도
   return PST[a.id];
 }
+const PERM_HELP=`<b>허용 창이 뜨지 않았습니다.</b> 브라우저가 창을 숨긴 것 같아요. 아래 방법 중 하나로 허용해 주세요.
+<br><br><b>방법 1 (가장 쉬움)</b><br>① 홈 화면 앱이 아니라 <b>브라우저 앱</b>을 열고 이 주소로 들어갑니다: <b>${esc(location.host+location.pathname)}</b><br>② ⚙ 설정 → 알림 → <b>모든 계정 켜기</b><br>③ 허용 창이나 <b>주소창 옆 종 모양 아이콘</b>이 보이면 눌러서 <b>허용</b><br>④ 홈 화면 앱으로 돌아와 '알림 진단'으로 확인 (권한은 브라우저와 홈 화면 앱이 함께 씁니다)
+<br><br><b>방법 2</b><br>삼성 인터넷: 메뉴(≡) → 설정 → 사이트 및 다운로드 → 사이트 권한 → 알림에서 이 사이트를 허용<br>Chrome: 메뉴(⋮) → 설정 → 사이트 설정 → 알림에서 허용
+<br><br>그래도 안 되면 휴대폰 설정 → 애플리케이션 → (브라우저) → <b>알림</b>이 켜져 있는지 확인해 주세요.`;
 // 알림이 안 올 때 원인을 찾는 진단(토큰·주소 전체는 표시하지 않음)
 async function pushDiag(){
   const ua=navigator.userAgent,L=[];
@@ -1597,12 +1601,25 @@ ${perm==='denied'?'<p class="err">브라우저에서 이 사이트 알림이 차
 <div class="ntypes">${NTYPES.map(([k,l])=>`<label class="nchk"><input type="checkbox" data-nt="${k}"${D.types[k]?' checked':''}> ${l}</label>`).join('')}</div>
 ${S.accounts.map(a=>{const on=!!D.push[a.id]&&PST[a.id]!=='other';const sc=PST[a.id]==='scope';return`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}${DT[a.id]?'':' · <b>이 기기 로그인 없음</b>'} · <span data-pst="${a.id}">${esc(pushLabel(a))}</span></small></div>${sc?`<button class="btn ghost sm" data-tok="${a.id}">토큰 바꾸기</button>`:''}<button class="btn${on?' ghost':''} sm" data-push="${a.id}">${on?'끄기':'켜기'}</button></div>`}).join('')}
 <div class="mb" style="justify-content:flex-start"><button class="btn" id="nAll">모든 계정 켜기</button><button class="btn ghost" id="nTest">시험 알림</button><button class="btn ghost" id="nDiag">알림 진단</button></div>
+<div id="nHelp" class="diag" style="white-space:normal;font:13.5px/1.6 inherit" hidden></div>
 <pre id="nDiagOut" class="diag" hidden></pre>
 <label class="nchk" style="margin-top:12px"><input type="checkbox" id="nLive"${D.live?' checked':''}> 마스토덱이 열려 있지만 다른 창을 보고 있을 때도 알림 (푸시를 켜지 않은 계정)</label>
 <p class="hint">푸시는 <b>로그인 하나당 기기 하나</b>로만 갑니다. 휴대폰과 PC 모두 받으려면 각 기기에서 설정 → 계정 → <b>다시 로그인</b>을 한 번씩 해 주세요. 이 기기 로그인이 없는 계정은 이름 옆에 표시됩니다.</p>`;
 }
 function bindNotif(sec,re){
-  const ask=async()=>{if(Notification.permission==='default')await Notification.requestPermission();if(Notification.permission!=='granted'){toast('알림 권한이 허용되지 않았습니다');re();return false}return true};
+  // 권한 요청. 삼성 인터넷·Chrome은 허용 창 대신 주소창에 작은 종 아이콘만 띄우기도 하는데,
+  // 홈 화면 앱에는 주소창이 없어서 아무것도 안 보이고 요청이 끝나지 않는다 → 몇 초 지나면 다른 방법을 안내한다.
+  const ask=async()=>{
+    if(Notification.permission==='default'){
+      const help=sec.querySelector('#nHelp');help.hidden=false;help.innerHTML='<b>알림 허용 창을 띄우는 중…</b> 창이 뜨면 <b>허용</b>을 눌러 주세요.';
+      const req=new Promise(ok=>{try{const p=Notification.requestPermission(ok);p?.then?.(ok)}catch{ok()}});
+      const r=await Promise.race([req,sleep(6000).then(()=>'timeout')]);
+      if(r==='timeout'&&Notification.permission==='default'){help.innerHTML=PERM_HELP;return false}
+      help.hidden=true;
+    }
+    if(Notification.permission!=='granted'){toast('알림 권한이 허용되지 않았습니다');re();return false}
+    return true;
+  };
   sec.querySelectorAll('[data-nt]').forEach(c=>c.onchange=async()=>{D.types[c.dataset.nt]=c.checked;saveD();for(const a of S.accounts)if(D.push[a.id])await pushOn(a);re()});
   sec.querySelectorAll('[data-push]').forEach(b=>b.onclick=async()=>{
     const a=accById(b.dataset.push);b.disabled=true;
