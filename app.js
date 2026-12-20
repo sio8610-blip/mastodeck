@@ -307,7 +307,9 @@ function colEl(c){
     r.el=document.createElement('section');r.el.className='col';r.el.dataset.c=c.id;
     r.el.innerHTML=`<header class="ch"></header><div class="rz" title="끌어서 너비 조절 · 두 번 누르면 기본 너비"></div><button class="newpill" data-cact="top" hidden></button><div class="body"><div class="list"></div><div class="foot"></div></div>`;
     r.body=r.el.querySelector('.body');r.list=r.el.querySelector('.list');
-    const hd=r.el.querySelector('.ch');hd.draggable=true;hd.title='끌어서 컬럼 순서 바꾸기';
+    const hd=r.el.querySelector('.ch');hd.draggable=true;hd.title='누르면 맨 위로 · 끌어서 컬럼 순서 바꾸기';
+    // 머리글 빈 곳(제목 등)을 누르면 맨 위로. 버튼과 프로필 사진은 원래 동작 그대로.
+    hd.addEventListener('click',e=>{if(e.target.closest('button,[data-pid]'))return;r.body.scrollTo({top:0,behavior:'smooth'})});
     r.body.addEventListener('scroll',()=>{
       if(r.body.scrollTop<8&&r.unread){r.unread=0;pill(r)}
       if(r.body.scrollTop+r.body.clientHeight>r.body.scrollHeight-700)load(r.cfg,'older');
