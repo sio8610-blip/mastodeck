@@ -1543,8 +1543,9 @@ async function pushCheck(a){
 }
 const PERM_HELP=`<b>허용 창이 뜨지 않았습니다.</b> 브라우저가 창을 숨긴 것 같아요. 아래 방법 중 하나로 허용해 주세요.
 <br><br><b>방법 1 (가장 쉬움)</b><br>① 홈 화면 앱이 아니라 <b>브라우저 앱</b>을 열고 이 주소로 들어갑니다: <b>${esc(location.host+location.pathname)}</b><br>② ⚙ 설정 → 알림 → <b>모든 계정 켜기</b><br>③ 허용 창이나 <b>주소창 옆 종 모양 아이콘</b>이 보이면 눌러서 <b>허용</b><br>④ 홈 화면 앱으로 돌아와 '알림 진단'으로 확인 (권한은 브라우저와 홈 화면 앱이 함께 씁니다)
-<br><br><b>방법 2</b><br>삼성 인터넷: 메뉴(≡) → 설정 → 사이트 및 다운로드 → 사이트 권한 → 알림에서 이 사이트를 허용<br>Chrome: 메뉴(⋮) → 설정 → 사이트 설정 → 알림에서 허용
-<br><br>그래도 안 되면 휴대폰 설정 → 애플리케이션 → (브라우저) → <b>알림</b>이 켜져 있는지 확인해 주세요.`;
+<br><br><b>방법 2</b><br>삼성 인터넷: 메뉴(≡) → 설정 → 사이트 및 다운로드 → <b>사이트 알림</b>이 켜져 있는지, 차단 목록에 이 사이트가 없는지 확인<br>Chrome: 메뉴(⋮) → 설정 → 사이트 설정 → 알림에서 허용
+<br><br>그래도 안 되면 휴대폰 설정 → 애플리케이션 → (브라우저) → <b>알림</b>이 켜져 있는지 확인해 주세요.
+<br><br><b>삼성 인터넷에서 끝내 안 되면</b> Chrome으로 이 주소를 열어 홈 화면에 추가해 쓰세요. Chrome은 허용 창이 확실히 뜹니다(Chrome에서는 계정 로그인을 한 번 다시 해야 합니다).`;
 // 알림이 안 올 때 원인을 찾는 진단(토큰·주소 전체는 표시하지 않음)
 async function pushDiag(){
   const ua=navigator.userAgent,L=[];
@@ -1613,7 +1614,12 @@ function bindNotif(sec,re){
     if(Notification.permission==='default'){
       const help=sec.querySelector('#nHelp');help.hidden=false;help.innerHTML='<b>알림 허용 창을 띄우는 중…</b> 창이 뜨면 <b>허용</b>을 눌러 주세요.';
       const req=new Promise(ok=>{try{const p=Notification.requestPermission(ok);p?.then?.(ok)}catch{ok()}});
-      const r=await Promise.race([req,sleep(6000).then(()=>'timeout')]);
+      // 요청의 답이 오지 않아도 권한이 바뀌면 바로 알아차린다
+      const poll=new Promise(ok=>{const t=setInterval(()=>{if(Notification.permission!=='default'){clearInterval(t);ok()}},400);setTimeout(()=>clearInterval(t),16000)});
+      // 일부 브라우저(삼성 인터넷 등)는 위 요청을 무시하고 푸시 구독 요청에만 허용 창을 띄운다 → 그 경로로도 한 번 요청
+      (async()=>{try{const a=S.accounts[0];if(!a)return;const inst=await api(a,'/api/v2/instance');const key=inst.configuration?.vapid?.public_key;if(!key||Notification.permission!=='default')return;
+        const reg=await pushReg(a.host);await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})}catch{}})();
+      const r=await Promise.race([req,poll,sleep(15000).then(()=>'timeout')]);
       if(r==='timeout'&&Notification.permission==='default'){help.innerHTML=PERM_HELP;return false}
       help.hidden=true;
     }
