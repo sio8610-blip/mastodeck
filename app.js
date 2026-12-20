@@ -1520,15 +1520,56 @@ async function pushOff(a){
   if(!S.accounts.some(x=>x.host===a.host&&D.push[x.id])){try{const reg=await navigator.serviceWorker.getRegistration('./push/'+a.host+'/');const s=await reg?.pushManager.getSubscription();await s?.unsubscribe()}catch{}}
 }
 // 같은 토큰을 다른 기기에서 켜면 이 기기 구독이 밀려난다 → 상태 확인
+// 이 기기 브라우저가 실제로 갖고 있는 푸시 구독(없으면 null)
+async function browserSub(host){try{const reg=await navigator.serviceWorker.getRegistration('./push/'+host+'/');return await reg?.pushManager.getSubscription()||null}catch{return null}}
+// 상태 확인 + 저절로 고치기. 예전에는 '서버 기록 = 저장해 둔 주소'만 봐서, 아래 경우를 놓쳤다:
+//  ① 다시 로그인·토큰 교체로 서버 기록이 사라짐(404) → '다른 기기로 옮겨 감'으로 잘못 표시되고 알림이 영영 안 옴
+//  ② 브라우저 쪽 구독이 만료·초기화됨 → 서버는 죽은 주소로 보내는데 화면엔 '켜짐'
+//  ③ 예전 암호화 방식(iPhone은 못 받음)
 async function pushCheck(a){
   if(!D.push[a.id])return PST[a.id]='꺼짐';
-  try{const s=await api(a,'/api/v1/push/subscription');PST[a.id]=s.endpoint===D.push[a.id]?'켜짐':'other'}
-  catch(e){PST[a.id]=/404|Record not found/i.test(e.message)?'other':'확인 실패: '+e.message}
+  let s=null;
+  try{s=await api(a,'/api/v1/push/subscription')}
+  catch(e){if(!/404|Record not found/i.test(e.message))return PST[a.id]='확인 실패: '+e.message}
+  if(s&&s.endpoint!==D.push[a.id])return PST[a.id]='other'; // 같은 로그인으로 다른 기기가 가져감 → 건드리지 않음
+  const b=await browserSub(a.host);
+  if(s&&b&&b.endpoint===s.endpoint&&s.standard!==false)return PST[a.id]='켜짐';
+  if(!canPush()||Notification.permission!=='granted')return PST[a.id]='perm';
+  const prev=D.push[a.id];
+  await pushOn(a);
+  if(PST[a.id]==='켜짐')PST[a.id]='켜짐 (끊겨 있던 것을 다시 연결함)';
+  else if(!D.push[a.id]){D.push[a.id]=prev;saveD()} // 고치기에 실패해도 꺼 버리지 않고 다음에 다시 시도
+  return PST[a.id];
+}
+// 알림이 안 올 때 원인을 찾는 진단(토큰·주소 전체는 표시하지 않음)
+async function pushDiag(){
+  const ua=navigator.userAgent,L=[];
+  const br=/SamsungBrowser/.test(ua)?'삼성 인터넷':/CriOS|Chrome/.test(ua)?'Chrome':/iPhone|iPad/.test(ua)?'Safari(iOS)':'기타';
+  const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  L.push(`브라우저: ${br}${sa?' · 홈 화면 앱':' · 브라우저 탭'}`);
+  L.push(`알림 지원: ${canPush()?'예':'아니오'} · 권한: ${'Notification' in window?{granted:'허용',denied:'차단',default:'아직 안 물어봄'}[Notification.permission]:'-'}`);
+  if(/iPhone|iPad/.test(ua)&&!sa)L.push('⚠ iPhone은 홈 화면에 추가한 앱으로 열어야만 알림이 옵니다');
+  if(!canPush())return L.join('\n');
+  for(const a of S.accounts){
+    L.push('','■ '+handle(a));
+    L.push(`  이 기기 전용 로그인: ${DT[a.id]?'있음':'없음 (다른 기기와 같은 로그인 공유 → 알림은 한 기기로만)'}`);
+    L.push(`  이 기기에서 켬: ${D.push[a.id]?'예':'아니오'}`);
+    const b=await browserSub(a.host);
+    L.push(`  브라우저 구독: ${b?'있음 ('+new URL(b.endpoint).host+')':'없음'}`);
+    try{const s=await api(a,'/api/v1/push/subscription');
+      const mine=b&&s.endpoint===b.endpoint;
+      L.push(`  서버 등록: ${mine?'이 기기':'다른 기기 또는 끊긴 주소 ('+new URL(s.endpoint).host+')'} · 암호화: ${s.standard===true?'표준':s.standard===false?'예전 방식':'-'}`);
+      L.push(`  받는 종류: ${NTYPES.filter(([k])=>s.alerts?.[k]).map(x=>x[1]).join(', ')||'없음'}`);
+    }catch(e){L.push(`  서버 등록: ${/404|Record not found/i.test(e.message)?'없음 (알림이 어디로도 가지 않음)':'확인 실패: '+e.message}`)}
+  }
+  if(/Android/.test(ua))L.push('','참고(안드로이드): 알림이 늦게 몰려 오면 휴대폰 설정 → 배터리 → 이 브라우저를 "제한 없음"(절전 예외)으로 두세요.');
+  return L.join('\n');
 }
 function pushLabel(a){
   const s=PST[a.id]||(D.push[a.id]?'켜짐':'꺼짐');
   if(s==='scope')return'이 토큰에 push 권한이 없습니다. 오른쪽 \'토큰 바꾸기\'를 눌러 주세요.';
   if(s==='other')return'다른 기기로 옮겨 갔습니다. 이 기기에서 \'다시 로그인\'하면 두 기기 모두 받을 수 있어요';
+  if(s==='perm')return'이 기기의 알림 권한이 꺼져 있습니다. 휴대폰 설정 → 앱 → (브라우저) → 알림, 그리고 브라우저의 사이트 설정에서 허용해 주세요';
   return s;
 }
 // 앱이 열려 있을 때 들어온 알림 (다른 탭을 보거나 화면이 가려져 있을 때만)
@@ -1555,7 +1596,8 @@ function notifSection(){
 ${perm==='denied'?'<p class="err">브라우저에서 이 사이트 알림이 차단돼 있습니다. 주소창의 자물쇠(사이트 설정) → 알림을 허용으로 바꿔 주세요.</p>':''}
 <div class="ntypes">${NTYPES.map(([k,l])=>`<label class="nchk"><input type="checkbox" data-nt="${k}"${D.types[k]?' checked':''}> ${l}</label>`).join('')}</div>
 ${S.accounts.map(a=>{const on=!!D.push[a.id]&&PST[a.id]!=='other';const sc=PST[a.id]==='scope';return`<div class="arow"><img src="${esc(a.me.avatar)}" alt=""><div><b>${dn(a.me)}</b><small>${esc(handle(a))}${DT[a.id]?'':' · <b>이 기기 로그인 없음</b>'} · <span data-pst="${a.id}">${esc(pushLabel(a))}</span></small></div>${sc?`<button class="btn ghost sm" data-tok="${a.id}">토큰 바꾸기</button>`:''}<button class="btn${on?' ghost':''} sm" data-push="${a.id}">${on?'끄기':'켜기'}</button></div>`}).join('')}
-<div class="mb" style="justify-content:flex-start"><button class="btn" id="nAll">모든 계정 켜기</button><button class="btn ghost" id="nTest">시험 알림</button></div>
+<div class="mb" style="justify-content:flex-start"><button class="btn" id="nAll">모든 계정 켜기</button><button class="btn ghost" id="nTest">시험 알림</button><button class="btn ghost" id="nDiag">알림 진단</button></div>
+<pre id="nDiagOut" class="diag" hidden></pre>
 <label class="nchk" style="margin-top:12px"><input type="checkbox" id="nLive"${D.live?' checked':''}> 마스토덱이 열려 있지만 다른 창을 보고 있을 때도 알림 (푸시를 켜지 않은 계정)</label>
 <p class="hint">푸시는 <b>로그인 하나당 기기 하나</b>로만 갑니다. 휴대폰과 PC 모두 받으려면 각 기기에서 설정 → 계정 → <b>다시 로그인</b>을 한 번씩 해 주세요. 이 기기 로그인이 없는 계정은 이름 옆에 표시됩니다.</p>`;
 }
@@ -1570,6 +1612,10 @@ function bindNotif(sec,re){
   sec.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>tokenModal(accById(b.dataset.tok)));
   sec.querySelector('#nAll').onclick=async e=>{if(!await ask())return;e.target.disabled=true;for(const a of S.accounts)await pushOn(a);re()};
   sec.querySelector('#nTest').onclick=async()=>{if(!await ask())return;try{(await mainReg()).showNotification('마스토덱 시험 알림',{body:'알림이 잘 옵니다.',icon:'icon-192.png',tag:'md-test'})}catch(e){toast('알림을 띄우지 못했습니다: '+e.message)}};
+  sec.querySelector('#nDiag').onclick=async e=>{
+    const out=sec.querySelector('#nDiagOut');e.target.disabled=true;out.hidden=false;out.textContent='확인하는 중…';
+    out.textContent=await pushDiag();e.target.disabled=false;
+  };
   sec.querySelector('#nLive').onchange=e=>{D.live=e.target.checked;saveD();if(D.live)ask()};
 }
 // 토큰만 새것으로 바꾸기 (push 권한을 추가했을 때 등)
@@ -1703,13 +1749,8 @@ renderRail();renderDeck();
 {const q=new URLSearchParams(location.search);if(q.get('code')||q.get('error'))finishLogin(q);else if(q.get('acc')){setTimeout(()=>openFromNotif(q.get('acc'),q.get('nt')||''),300);history.replaceState(null,'',location.pathname)}}
 if(Object.keys(D.push).length)writeAccMap();
 S.accounts.forEach(connect);
-// 예전에 켠 푸시를 표준 방식으로 한 번 다시 등록(iPhone 푸시용). 다른 기기로 옮겨 간 구독은 건드리지 않는다.
-if(canPush()&&Notification.permission==='granted')setTimeout(async()=>{
-  for(const a of S.accounts){
-    if(!D.push[a.id])continue;
-    try{const s=await api(a,'/api/v1/push/subscription');if(s.endpoint===D.push[a.id]&&s.standard===false)await pushOn(a)}catch{}
-  }
-},4000);
+// 앱을 열 때마다 켜 둔 푸시가 실제로 살아 있는지 확인하고, 끊겨 있으면 다시 연결한다(다른 기기로 옮겨 간 것은 그대로 둠)
+if(canPush())setTimeout(async()=>{for(const a of S.accounts)if(D.push[a.id])await pushCheck(a).catch(()=>{})},4000);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
 // 드라이브 동기화를 켠 사람에게만 미리 불러 둔다(다른 방문자의 접속이 구글로 가지 않도록)
 if(gid()&&S.sync)loadGIS().catch(()=>{});
