@@ -840,7 +840,7 @@ function openCompose(o={}){
   renderCompose();
   const t=$('#cText');t.focus();t.setSelectionRange(t.value.length,t.value.length);
 }
-function closeCompose(){$('#compose').hidden=true;fitCompose()}
+function closeCompose(){$('#compose').hidden=true;hideMention();fitCompose()}
 // 휴대폰 키보드: iOS는 키보드가 올라와도 화면 크기를 줄이지 않고 페이지를 위로 밀어 버린다.
 // 그래서 글쓰기 화면을 '키보드 위로 실제 보이는 영역(visualViewport)'에 맞춰 위치와 높이를 직접 정한다.
 function fitCompose(){
@@ -911,6 +911,77 @@ async function post(){
   C.reply=null;C.files.forEach(f=>f._u&&URL.revokeObjectURL(f._u));C.files=[];C.cw=false;
   $('#cText').value='';$('#cCw').value='';
   renderCompose();if(wasReply)closeCompose();
+  hideMention();
+}
+
+/* ---------- @ 자동완성 ---------- */
+// @를 치면 글을 올릴 계정의 팔로워·팔로잉 중에서 맞는 사람을 보여 준다. 목록은 계정별로 10분간 기억한다.
+const REL={};const MN={on:false,items:[],i:0,start:0,q:'',seq:0};
+function mnAcc(){return accById(C.reply?C.reply.acc:S.accounts.find(a=>C.sel.has(a.id))?.id)}
+async function relLoad(a){
+  const c=REL[a.id];if(c&&(c.p||Date.now()-c.at<600000))return c.p||c;
+  const out=new Map();
+  const grab=async(kind)=>{let url=`${a.base}/api/v1/accounts/${a.me.id}/${kind}?limit=80`;
+    for(let n=0;url&&n<25;n++){const r=await page(a,url);for(const p of r.data){const o=out.get(p.id)||{p,fr:0,fg:0};o[kind==='followers'?'fr':'fg']=1;out.set(p.id,o)}url=r.next}};
+  const p=Promise.allSettled([grab('followers'),grab('following')]).then(()=>{
+    out.delete(a.me.id);
+    const list=[...out.values()].sort((x,y)=>(y.fr-x.fr)||String(y.p.last_status_at||'').localeCompare(String(x.p.last_status_at||'')));
+    return REL[a.id]={at:Date.now(),list}});
+  REL[a.id]={p};return p;
+}
+function mnScore(o,q){
+  if(!q)return 1;
+  const ac=o.p.acct.toLowerCase(),un=o.p.username.toLowerCase(),nm=String(o.p.display_name||'').toLowerCase();
+  if(un.startsWith(q)||ac.startsWith(q))return 4;
+  if(nm.startsWith(q))return 3;
+  if(un.includes(q)||ac.includes(q)||nm.includes(q))return 2;
+  return 0;
+}
+function mnTrigger(){
+  const t=$('#cText');if(t.selectionStart!==t.selectionEnd)return hideMention();
+  const before=t.value.slice(0,t.selectionStart);
+  // 한글 표시 이름으로도 찾을 수 있게 글자 전체를 허용한다
+  const m=before.match(/(^|[^\p{L}\p{N}_@/])@([\p{L}\p{N}_.\-]*(?:@[\w.\-]*)?)$/u);
+  if(!m)return hideMention();
+  const a=mnAcc();if(!a)return hideMention();
+  MN.start=t.selectionStart-m[2].length-1;MN.q=m[2].toLowerCase();
+  mnFill(a);
+}
+async function mnFill(a){
+  const seq=++MN.seq,q=MN.q;
+  const c=REL[a.id];
+  if(!c||c.p){mnShow([],true);await relLoad(a).catch(()=>{});if(seq!==MN.seq)return}
+  const list=(REL[a.id]?.list||[]).map(o=>[mnScore(o,q),o]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0,6).map(x=>x[1]);
+  mnShow(list,false);
+  // 팔로워·팔로잉에서 잘 안 나오면 서버 검색으로 채운다
+  if(list.length<4&&q.replace(/@.*/,'').length>=2){
+    await sleep(250);if(seq!==MN.seq)return;
+    const r=await api(a,'/api/v1/accounts/search?limit=6&resolve=false&q='+encodeURIComponent(q)).catch(()=>[]);
+    if(seq!==MN.seq)return;
+    const have=new Set(list.map(o=>o.p.id));
+    mnShow(list.concat(r.filter(p=>!have.has(p.id)&&p.id!==a.me.id).map(p=>({p,fr:0,fg:0,s:1}))).slice(0,8),false);
+  }
+}
+function mnShow(items,loading){
+  const box=$('#cMention');MN.items=items;MN.i=0;
+  if(!items.length&&!loading)return hideMention();
+  MN.on=true;box.hidden=false;
+  box.innerHTML=items.length?items.map((o,i)=>{const p=o.p,tag=o.fr&&o.fg?'맞팔':o.fr?'팔로워':o.fg?'팔로잉':'검색';
+    return`<button type="button" class="mni${i===MN.i?' on':''}" data-mi="${i}" tabindex="-1"><img src="${esc(p.avatar_static||p.avatar)}" alt=""><span class="mnt"><b>${dn(p)}</b><small>@${esc(p.acct)}</small></span><em>${tag}</em></button>`}).join('')
+    :`<div class="mnl">팔로워 목록을 불러오는 중…</div>`;
+}
+function hideMention(){MN.on=false;MN.seq++;const b=$('#cMention');if(b){b.hidden=true;b.innerHTML=''}}
+function mnPick(i){
+  const o=MN.items[i];if(!o)return;
+  const t=$('#cText'),end=t.selectionStart,ins='@'+o.p.acct+' ';
+  t.value=t.value.slice(0,MN.start)+ins+t.value.slice(end).replace(/^ /,'');
+  const pos=MN.start+ins.length;t.focus();t.setSelectionRange(pos,pos);
+  hideMention();count();
+}
+function mnMove(d){
+  if(!MN.items.length)return;
+  MN.i=(MN.i+d+MN.items.length)%MN.items.length;
+  $('#cMention').querySelectorAll('.mni').forEach((b,i)=>{b.classList.toggle('on',i===MN.i);if(i===MN.i)b.scrollIntoView({block:'nearest'})});
 }
 
 /* ---------- 계정 추가 ---------- */
@@ -1567,7 +1638,18 @@ document.addEventListener('click',e=>{
   if(String(getSelection()))return;
   if(statusOf(it))thread(it);
 });
-$('#cText').addEventListener('input',count);
+$('#cText').addEventListener('input',()=>{count();mnTrigger()});
+$('#cText').addEventListener('click',mnTrigger);
+$('#cText').addEventListener('keyup',e=>{if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key))mnTrigger()});
+$('#cText').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('#cText'))hideMention()},150));
+$('#cText').addEventListener('keydown',e=>{
+  if(!MN.on||e.isComposing)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!MN.items.length)return;e.preventDefault();mnMove(e.key==='ArrowDown'?1:-1)}
+  else if((e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)||e.key==='Tab'){if(!MN.items.length)return;e.preventDefault();mnPick(MN.i)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideMention()}
+});
+$('#cMention').addEventListener('pointerdown',e=>e.preventDefault()); // 누를 때 입력창 포커스(키보드)를 유지
+$('#cMention').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(b)mnPick(+b.dataset.mi)});
 $('#cCw').addEventListener('input',count);
 $('#cFile').addEventListener('change',e=>{
   C.files=C.files.concat([...e.target.files]).slice(0,4);e.target.value='';renderCompose();

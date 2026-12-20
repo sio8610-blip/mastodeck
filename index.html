@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com/gsi/style; font-src https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="build" content="20261220w">
-<!-- const BUILD='20261220w' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
+<meta name="build" content="20261220x">
+<!-- const BUILD='20261220x' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0c11">
 <meta name="mobile-web-app-capable" content="yes">
@@ -71,6 +71,16 @@ a{color:inherit;text-decoration:none}
 .field,#cText{width:100%;background:var(--field);border:1.5px solid transparent;border-radius:14px;padding:11px 14px;font-size:16px;transition:border-color .15s,background .15s}
 .field:focus,#cText:focus{outline:0;border-color:var(--accbg);background:var(--col)}
 #cText{min-height:180px;resize:vertical;line-height:1.55}
+#cMention{margin-top:-6px;background:#201f29;border:1px solid var(--line);border-radius:14px;padding:4px;max-height:236px;overflow-y:auto;box-shadow:0 10px 30px #0006}
+.mni{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:10px;text-align:left;color:var(--ink)}
+.mni.on,.mni:hover{background:var(--field)}
+.mni img{width:32px;height:32px;border-radius:50%;flex:none}
+.mnt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.mnt b,.mnt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mnt b{font-size:14px;font-weight:650}.mnt b img{width:16px;height:16px;vertical-align:-3px}
+.mnt small{font-size:12.5px;color:var(--dim)}
+.mni em{font-style:normal;font-size:11.5px;color:var(--dim);flex:none}
+.mnl{padding:10px 12px;color:var(--dim);font-size:13px}
 .crep{font-size:13px;color:var(--dim);background:var(--field);border-radius:12px;border-left:3px solid var(--acc);padding:10px 10px 10px 12px;display:flex;gap:8px;align-items:flex-start}
 .crw{flex:1}
 .crh{margin-bottom:4px}
@@ -340,6 +350,7 @@ input[type=range]{accent-color:var(--acc)}
  #compose.kb{padding-bottom:10px;gap:8px}
  #compose.kb .hint{display:none}
  #compose.kb>#cText{min-height:90px}
+ #compose.kb #cMention{max-height:132px}
  #compose.kb .crt{max-height:3.2em}
  #compose.kb .crep.open .crt{max-height:min(14vh,90px)}
  #compose.kb #cPost{position:absolute;top:calc(10px + env(safe-area-inset-top));right:60px;height:36px;width:auto;padding:0 20px;z-index:2}
@@ -367,6 +378,7 @@ input[type=range]{accent-color:var(--acc)}
   <div class="crep" id="cReply" hidden></div>
   <input class="field" id="cCw" placeholder="내용 경고 (CW)" hidden autocomplete="off">
   <textarea id="cText" placeholder="무슨 일이 있나요?"></textarea>
+  <div id="cMention" hidden></div>
   <div class="files" id="cFiles"></div>
   <div class="crow">
     <label class="ib" title="미디어 첨부" id="cFileL"><input type="file" id="cFile" multiple accept="image/*,video/*,audio/*" hidden></label>
@@ -389,6 +401,6 @@ input[type=range]{accent-color:var(--acc)}
 <div id="menu" hidden></div>
 <div id="toast" aria-live="polite"></div>
 
-<script src="app.js?v=20261220w"></script>
+<script src="app.js?v=20261220x"></script>
 </body>
 </html>
