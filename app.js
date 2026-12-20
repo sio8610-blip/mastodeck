@@ -1530,7 +1530,7 @@ async function pushCheck(a){
   if(!D.push[a.id])return PST[a.id]='꺼짐';
   let s=null;
   try{s=await api(a,'/api/v1/push/subscription')}
-  catch(e){if(!/404|Record not found/i.test(e.message))return PST[a.id]='확인 실패: '+e.message}
+  catch(e){if(!/404|not found/i.test(e.message))return PST[a.id]='확인 실패: '+e.message}
   if(s&&s.endpoint!==D.push[a.id])return PST[a.id]='other'; // 같은 로그인으로 다른 기기가 가져감 → 건드리지 않음
   const b=await browserSub(a.host);
   if(s&&b&&b.endpoint===s.endpoint&&s.standard!==false)return PST[a.id]='켜짐';
@@ -1560,7 +1560,7 @@ async function pushDiag(){
       const mine=b&&s.endpoint===b.endpoint;
       L.push(`  서버 등록: ${mine?'이 기기':'다른 기기 또는 끊긴 주소 ('+new URL(s.endpoint).host+')'} · 암호화: ${s.standard===true?'표준':s.standard===false?'예전 방식':'-'}`);
       L.push(`  받는 종류: ${NTYPES.filter(([k])=>s.alerts?.[k]).map(x=>x[1]).join(', ')||'없음'}`);
-    }catch(e){L.push(`  서버 등록: ${/404|Record not found/i.test(e.message)?'없음 (알림이 어디로도 가지 않음)':'확인 실패: '+e.message}`)}
+    }catch(e){L.push(`  서버 등록: ${/404|not found/i.test(e.message)?'없음 (알림이 어디로도 가지 않음)':'확인 실패: '+e.message}`)}
   }
   if(/Android/.test(ua))L.push('','참고(안드로이드): 알림이 늦게 몰려 오면 휴대폰 설정 → 배터리 → 이 브라우저를 "제한 없음"(절전 예외)으로 두세요.');
   return L.join('\n');
