@@ -863,10 +863,13 @@ function renderCompose(){
     const txt=new DOMParser().parseFromString(String(s.content||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>\s*<p[^>]*>/gi,'\n\n'),'text/html').body.textContent.trim();
     rp.innerHTML=`<div class="crw"><div class="crh">↳ <b>@${esc(s.account.acct)}</b> 님에게 답글</div>${s.spoiler_text?`<div class="crcw">CW: ${esc(s.spoiler_text)}</div>`:''}<div class="crt">${esc(txt)}</div><button class="crx" id="cRexp" hidden></button></div><button class="ib" id="cRx" title="답글 취소">${ic('x',16)}</button>`;
     // 접힌 상태에서 넘치는 글일 때만 펼치기 버튼을 보여 준다
+    // PC는 공간이 넉넉하니 원글을 항상 전부 펼쳐 둔다(접기 버튼 없음). 휴대폰만 접는다.
+    const full=!isPhone();rp.classList.toggle('full',full);
     rp.classList.toggle('open',!!C.rexp);
     const ct=rp.querySelector('.crt'),xb=rp.querySelector('#cRexp');
     rp.classList.remove('fit');
-    requestAnimationFrame(()=>{if(C.rexp||ct.scrollHeight>ct.clientHeight+4){xb.hidden=false;xb.textContent=C.rexp?'원문 접기':'원문 펼치기'}else rp.classList.add('fit')});
+    if(full)rp.classList.add('fit');
+    else requestAnimationFrame(()=>{if(C.rexp||ct.scrollHeight>ct.clientHeight+4){xb.hidden=false;xb.textContent=C.rexp?'원문 접기':'원문 펼치기'}else rp.classList.add('fit')});
   }
   else{rp.hidden=true;rp.innerHTML=''}
   $('#cCw').hidden=!C.cw;$('#cCwB').classList.toggle('on',C.cw);
