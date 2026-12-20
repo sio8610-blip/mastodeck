@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com/gsi/style; font-src https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="build" content="20261220y">
-<!-- const BUILD='20261220y' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
+<meta name="build" content="20261220z">
+<!-- const BUILD='20261220z' : 이전 버전(스크립트가 이 파일 안에 있던 때)이 새 버전을 알아보도록 남겨 둔 표시 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0c11">
 <meta name="mobile-web-app-capable" content="yes">
@@ -367,6 +367,30 @@ input[type=range]{accent-color:var(--acc)}
 @media (max-width:700px){#ctabs{display:flex}}
 .rbA.cur .rav{box-shadow:0 0 0 3px var(--rail),0 0 0 5px var(--c),0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* iOS: 누를 때 회색 번쩍임·가로 화면 글자 확대 끄기 */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iOS Safari는 16px보다 작은 입력칸을 누르면 화면을 확대해 버린다 → iOS에서만 입력칸 글자를 16px로 */
+@supports (-webkit-touch-callout:none){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+/* 계정 아이콘을 길게 누를 때 iOS의 '이미지 저장' 메뉴·글자 선택이 뜨지 않게 */
+#rail,#rail img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* 터치 화면: 누른 뒤 마우스 올림(hover) 색이 그대로 남는 문제 */
+@media (hover:none){
+ .rb:hover{background:none;color:var(--railink)}
+ .rb.pen:hover{background:var(--accbg);color:var(--accink)}
+ .rbA:hover .rav{transform:none}
+ .st:not(.focus):hover,.ar:hover{background:none}
+ .ib:hover,.a:hover:not(:disabled){background:none}
+}
+/* iOS 16.1 이하(색 섞기 color-mix 미지원)에서 배경이 통째로 사라지지 않게 단순한 색으로 대신 */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+ .chip.on,.pk,.btn.danger{background:var(--field)}
+ .ch{background:var(--field)}
+ .ch small,.ch .ib{color:var(--dim)}
+ .pfh{background:var(--field)}
+ .st.focus{background:var(--hover)}
+ .po i{background:#b9c0ff3d}
+ #ctabs button.on{border-color:var(--acc)}
+}
 </style>
 </head>
 <body>
@@ -401,6 +425,6 @@ input[type=range]{accent-color:var(--acc)}
 <div id="menu" hidden></div>
 <div id="toast" aria-live="polite"></div>
 
-<script src="app.js?v=20261220y"></script>
+<script src="app.js?v=20261220z"></script>
 </body>
 </html>

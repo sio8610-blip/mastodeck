@@ -307,7 +307,8 @@ function colEl(c){
     r.el=document.createElement('section');r.el.className='col';r.el.dataset.c=c.id;
     r.el.innerHTML=`<header class="ch"></header><div class="rz" title="끌어서 너비 조절 · 두 번 누르면 기본 너비"></div><button class="newpill" data-cact="top" hidden></button><div class="body"><div class="list"></div><div class="foot"></div></div>`;
     r.body=r.el.querySelector('.body');r.list=r.el.querySelector('.list');
-    const hd=r.el.querySelector('.ch');hd.draggable=true;hd.title='누르면 맨 위로 · 끌어서 컬럼 순서 바꾸기';
+    const hd=r.el.querySelector('.ch');hd.draggable=!isPhone(); // 휴대폰(특히 iPhone)은 길게 누르면 끌기가 시작돼 버려서 끈다. 순서는 컬럼 메뉴로 바꾼다
+    hd.title='누르면 맨 위로 · 끌어서 컬럼 순서 바꾸기';
     // 머리글 빈 곳(제목 등)을 누르면 맨 위로. 버튼과 프로필 사진은 원래 동작 그대로.
     hd.addEventListener('click',e=>{if(e.target.closest('button,[data-pid]'))return;r.body.scrollTo({top:0,behavior:'smooth'})});
     r.body.addEventListener('scroll',()=>{
@@ -1197,7 +1198,15 @@ function moveColTo(id,targetId,after){
   // 휴대폰: 옆으로 밀 때 지금 보이는 컬럼을 탭 줄·계정 아이콘에 표시
   let st0=0;deck.addEventListener('scroll',()=>{cancelAnimationFrame(st0);st0=requestAnimationFrame(trackCur)},{passive:true});
   // 계정 아이콘을 길게 누르거나 오른쪽 클릭하면 그 계정 프로필
-  $('#rail').addEventListener('contextmenu',e=>{const ra=e.target.closest('[data-ra]');if(!ra)return;e.preventDefault();window._lp=Date.now();const a=accById(ra.dataset.ra);if(a)openProfile(a.id,a.me.id)});
+  const lpOpen=ra=>{if(Date.now()-(window._lp||0)<1000)return;window._lp=Date.now();const a=accById(ra.dataset.ra);if(a)openProfile(a.id,a.me.id)};
+  $('#rail').addEventListener('contextmenu',e=>{const ra=e.target.closest('[data-ra]');if(!ra)return;e.preventDefault();lpOpen(ra)});
+  // iPhone Safari는 길게 눌러도 contextmenu를 보내지 않으므로 터치 시간을 직접 잰다
+  {let lt=0,x0=0,y0=0,fired=false;const stop=()=>{clearTimeout(lt);lt=0};
+   $('#rail').addEventListener('touchstart',e=>{const ra=e.target.closest('[data-ra]');stop();fired=false;if(!ra||e.touches.length>1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;lt=setTimeout(()=>{lt=0;fired=true;lpOpen(ra)},550)},{passive:true});
+   $('#rail').addEventListener('touchmove',e=>{if(lt&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10)stop()},{passive:true});
+   // 길게 눌러 프로필을 열었으면 손을 뗄 때 '누르기'(홈으로 이동)가 이어서 일어나지 않게 막는다
+   $('#rail').addEventListener('touchend',e=>{stop();if(fired){fired=false;e.preventDefault()}});
+   $('#rail').addEventListener('touchcancel',stop,{passive:true});}
   const clear=()=>deck.querySelectorAll('.drop-l,.drop-r,.dragging').forEach(e=>e.classList.remove('drop-l','drop-r','dragging'));
   deck.addEventListener('dragstart',e=>{
     const h=e.target.closest?.('.ch');const col=h?.closest('.col');if(!col)return;
@@ -1297,7 +1306,18 @@ const unshift=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener('focusout',()=>setTimeout(unshift,300));
 addEventListener('scroll',()=>setTimeout(unshift,100),{passive:true});
 window.visualViewport?.addEventListener('resize',()=>setTimeout(unshift,300));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+// iPhone은 앱을 잠깐만 내려도 실시간 연결(WebSocket)을 끊거나, 끊긴 줄 모르는 채로 둔다.
+// 1분 넘게 가려져 있다 돌아오면 연결을 새로 하고 그 사이 글을 채운다.
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'){hidAt=Date.now();return}
+  checkUpdate();
+  if(hidAt&&Date.now()-hidAt>60000){
+    for(const a of S.accounts){disconnect(a.id);connect(a)}
+    for(const c of S.columns)if(R[c.id]?.items?.length)load(c,'newer');
+  }
+  hidAt=0;
+});
 addEventListener('pageshow',e=>{if(e.persisted){updAt=0;checkUpdate()}});
 const GCLIENT_DEFAULT='1033634495808-8ugatm9njddjk79kc3mtd04htotvivs3.apps.googleusercontent.com';
 const G={token:null,exp:0,fileId:null,busy:false,again:false,timer:null,state:'off',last:0};
@@ -1484,7 +1504,8 @@ async function pushOn(a){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
     const j=sub.toJSON();
     const alerts={};NTYPES.forEach(([k])=>alerts[k]=!!D.types[k]);
-    await api(a,'/api/v1/push/subscription',{method:'POST',json:{subscription:{endpoint:j.endpoint,keys:j.keys},data:{alerts,policy:'all'}}});
+    await api(a,'/api/v1/push/subscription',{method:'POST',json:{subscription:{endpoint:j.endpoint,keys:j.keys,standard:true},data:{alerts,policy:'all'}}});
+    // standard:true = 표준 암호화(aes128gcm). iPhone(Apple 푸시)은 이 방식만 받는다. 마스토돈 4.4 이상에서 지원, 그 전 서버는 무시.
     D.push[a.id]=j.endpoint;saveD();writeAccMap();
     PST[a.id]='켜짐';
   }catch(e){
@@ -1682,6 +1703,13 @@ renderRail();renderDeck();
 {const q=new URLSearchParams(location.search);if(q.get('code')||q.get('error'))finishLogin(q);else if(q.get('acc')){setTimeout(()=>openFromNotif(q.get('acc'),q.get('nt')||''),300);history.replaceState(null,'',location.pathname)}}
 if(Object.keys(D.push).length)writeAccMap();
 S.accounts.forEach(connect);
+// 예전에 켠 푸시를 표준 방식으로 한 번 다시 등록(iPhone 푸시용). 다른 기기로 옮겨 간 구독은 건드리지 않는다.
+if(canPush()&&Notification.permission==='granted')setTimeout(async()=>{
+  for(const a of S.accounts){
+    if(!D.push[a.id])continue;
+    try{const s=await api(a,'/api/v1/push/subscription');if(s.endpoint===D.push[a.id]&&s.standard===false)await pushOn(a)}catch{}
+  }
+},4000);
 // 로그인 스크립트를 미리 불러 둔다(첫 화면이거나 동기화를 켜 둔 경우)
 // 드라이브 동기화를 켠 사람에게만 미리 불러 둔다(다른 방문자의 접속이 구글로 가지 않도록)
 if(gid()&&S.sync)loadGIS().catch(()=>{});
