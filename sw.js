@@ -29,10 +29,17 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const { acc = '', type = '' } = e.notification.data || {};
   const home = new URL('./', self.location).href;
+  const url = home + (acc ? `?acc=${encodeURIComponent(acc)}&nt=${encodeURIComponent(type)}` : '');
   e.waitUntil((async () => {
-    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const win = list.find(c => c.url.startsWith(home));
-    if (win) { await win.focus(); win.postMessage({ md: 'open', acc, type }); return; }
-    await self.clients.openWindow(home + (acc ? `?acc=${encodeURIComponent(acc)}&nt=${encodeURIComponent(type)}` : ''));
+    // 이미 열린 마스토덱 창이 있으면 그 창을 앞으로. 안드로이드에서는 백그라운드 탭·멈춘 앱 창을
+    // 앞으로 가져오기가 조용히 실패할 때가 있어서, 하나씩 시도하고 다 안 되면 새로 연다.
+    try {
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const wins = list.filter(c => c.url.startsWith(home)).sort((a, b) => (b.focused - a.focused) || ((b.visibilityState === 'visible') - (a.visibilityState === 'visible')));
+      for (const w of wins) {
+        try { const f = await w.focus(); if (f) { f.postMessage({ md: 'open', acc, type }); return; } } catch {}
+      }
+    } catch {}
+    try { await self.clients.openWindow(url); } catch {}
   })());
 });

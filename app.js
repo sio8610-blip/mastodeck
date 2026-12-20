@@ -1665,6 +1665,8 @@ function tokenModal(a){
 }
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.md==='open')openFromNotif(e.data.acc,e.data.type)});
+  // 푸시용 서비스 워커(./push/서버/)는 그 주소의 페이지가 없어서 저절로 새 버전을 받지 않는다 → 앱을 열 때마다 갱신 확인
+  navigator.serviceWorker.getRegistrations?.().then(rs=>rs.forEach(r=>r.update().catch(()=>{}))).catch(()=>{});
 }
 
 /* ---------- 이벤트 ---------- */
